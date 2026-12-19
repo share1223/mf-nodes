@@ -65,6 +65,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .btn-sm{padding:8px 13px;font-size:12.5px;border-radius:10px}
 .hero-note{font-size:12px;color:var(--fg3);line-height:1.6}
 .hero-note b{color:var(--fg2);font-weight:600}
+.hero-desc p{margin:0;color:var(--fg2);font-size:13.5px;line-height:1.75;max-width:640px}
+.desc-toggle{display:none;margin-top:8px;padding:0;background:transparent;border:0;color:var(--acc);font-size:12px;font-weight:600;cursor:pointer;align-items:center;gap:4px}
+.desc-toggle:hover{filter:brightness(1.15)}
+.desc-toggle svg{width:12px;height:12px;transition:transform .2s}
+.desc-toggle.open svg{transform:rotate(180deg)}
 
 /* progress bar */
 .progress{height:3px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:14px;display:none}
@@ -87,6 +92,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .toolbar{display:flex;align-items:center;gap:10px;margin:24px 0 12px;flex-wrap:wrap}
 .toolbar h3{font-size:14px;margin:0;font-weight:600;letter-spacing:.3px}
 .toolbar .count{font-size:12px;color:var(--fg3)}
+.sort-hint{font-size:11.5px;color:var(--acc);background:rgba(79,140,255,.09);border:1px solid rgba(79,140,255,.24);padding:3px 9px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.sort-hint svg{width:12px;height:12px;flex:0 0 auto}
 .search{position:relative;flex:1;min-width:160px;max-width:280px}
 .search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--fg);font-size:12.5px;padding:8px 12px 8px 32px;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
 .search input:focus{border-color:rgba(79,140,255,.6);background:rgba(79,140,255,.07)}
@@ -117,9 +124,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .e2epill{font-size:11px;padding:3px 8px;border-radius:99px;color:#cfe0ff;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.34);white-space:nowrap;flex:0 0 auto}
 .e2e-detail{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--fg3);margin-top:3px;flex-wrap:wrap}
 .e2e-detail .g,.e2e-detail .y,.e2e-detail .t{color:var(--ok);font-variant-numeric:tabular-nums}
-.e2e-detail .sp{color:var(--acc)}
+.e2e-detail .sp{color:var(--acc);display:inline-flex;align-items:center;gap:5px}
 .e2e-detail .ip{color:var(--fg3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .e2e-detail .sep{opacity:.4}
+.spbar{display:inline-block;width:34px;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;vertical-align:middle}
+.spbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 
 /* empty / skeleton */
 .empty{text-align:center;padding:46px 20px;border:1px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.015)}
@@ -127,7 +136,14 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .empty .ico svg{width:21px;height:21px;color:#9fb9ff}
 .empty h4{margin:0 0 5px;font-size:14px;font-weight:600}
 .empty p{margin:0 auto;max-width:380px;font-size:12.5px;color:var(--fg3);line-height:1.7}
-.skel{height:58px;border-radius:13px;border:1px solid var(--line);position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.06),rgba(255,255,255,.03));background-size:200% 100%;animation:sk 1.2s linear infinite}
+.skel{height:58px;border-radius:13px;border:1px solid var(--line);position:relative;overflow:hidden;background:var(--card);display:flex;align-items:center;gap:12px;padding:11px 14px}
+.skel:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.05),transparent);background-size:200% 100%;animation:sk 1.2s linear infinite;pointer-events:none}
+.sk-check{width:19px;height:19px;border-radius:6px;background:rgba(255,255,255,.07);flex:0 0 auto}
+.sk-ord{width:18px;height:10px;border-radius:4px;background:rgba(255,255,255,.05);flex:0 0 auto}
+.sk-body{flex:1;display:flex;flex-direction:column;gap:7px}
+.sk-body i{height:9px;border-radius:5px;background:rgba(255,255,255,.07);display:block}
+.sk-body i:first-child{width:32%}
+.sk-body i:last-child{width:58%;background:rgba(255,255,255,.045)}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 /* ---------- floating export bar ---------- */
@@ -169,8 +185,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .notes li{margin-bottom:2px}
 
 /* ---------- toast ---------- */
-.toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-20px);background:#141d36;border:1px solid var(--line);color:var(--fg);font-size:12.5px;padding:10px 16px;border-radius:11px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:all .22s;z-index:20}
+.toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-20px);background:#141d36;border:1px solid var(--line);color:var(--fg);font-size:12.5px;padding:10px 16px;border-radius:11px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:all .22s;z-index:20;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast svg{width:15px;height:15px;flex:0 0 auto;color:var(--ok)}
+.toast.err svg{color:var(--bad)}
+.toast.err{border-color:rgba(255,93,108,.4)}
 
 @media (max-width:860px){
   .kpis{grid-template-columns:repeat(3,1fr)}
@@ -179,13 +198,32 @@ button:disabled{opacity:.42;cursor:not-allowed}
   .hero-note{width:100%}
 }
 @media (max-width:640px){
-  .wrap{padding:18px 13px 64px}
-  .kpis{grid-template-columns:repeat(2,1fr)}
-  .row{flex-wrap:wrap;gap:8px}
-  .row .info{flex-basis:calc(100% - 40px)}
+  .wrap{padding:16px 13px 64px}
+  .topbar{margin-bottom:14px}
+  .brand h1{font-size:16px}
+  .brand .sub{font-size:11px}
+  .hero{padding:16px 16px;gap:12px}
+  .hero-copy h2{font-size:17px;margin-bottom:6px}
+  .hero-desc.collapsed p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.6}
+  .desc-toggle{display:inline-flex}
+  .status{margin-top:8px}
+  /* KPI 横向滚动，5 个卡片单行，省下 2 行高度让节点更早出现 */
+  .kpis{display:flex;overflow-x:auto;gap:8px;margin-top:12px;padding-bottom:4px;scrollbar-width:none}
+  .kpis::-webkit-scrollbar{display:none}
+  .kpi{flex:0 0 116px;padding:10px 12px}
+  .kpi .v{font-size:18px}
+  .toolbar{gap:8px;margin:16px 0 10px}
+  .toolbar .sort-hint{flex-basis:100%;order:3}
+  .row{flex-wrap:wrap;gap:5px 10px;padding:9px 12px}
+  .row .info{flex-basis:calc(100% - 118px)}
+  .row .info .e2e-detail{gap:6px;font-size:10.5px;margin-top:2px}
+  .row .tcp{width:auto}
+  .row .e2epill{font-size:10px;padding:2px 7px}
   .topbar .chip{display:none}
   .fab{left:12px;right:12px;transform:translate(0,80px);bottom:14px}
   .fab.show{transform:translate(0,0)}
+  .fab{gap:8px;padding:9px 10px}
+  .fab .n{display:none}
 }
 </style>
 </head>
@@ -206,7 +244,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <section class="hero">
     <div class="hero-copy">
       <h2>只展示真实能用的节点</h2>
-      <p>每个节点都用 <b style="color:#cfe0ff">sing-box</b> 真实访问 Google / YouTube / X(Twitter) 验证，三者全通才展示，记录延迟、出口 IP 与测速；后台每 30 分钟自动重测，上一批仍可用的节点会保留。点「生成并导出」得到 vless:// 链接和 txt 订阅文件，直接导入客户端。</p>
+      <div class="hero-desc collapsed" id="heroDesc">
+        <p>每个节点都用 <b style="color:#cfe0ff">sing-box</b> 真实访问 Google / YouTube / X(Twitter) 验证，三者全通才展示，记录延迟、出口 IP 与测速；后台每 30 分钟自动重测，上一批仍可用的节点会保留。点「生成并导出」得到 vless:// 链接和 txt 订阅文件，直接导入客户端。</p>
+        <button class="desc-toggle" id="descToggle" aria-expanded="false"><span>展开说明</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
       <div class="progress" id="progress"><i></i></div>
       <div class="status" id="status">正在加载端到端实测结果…</div>
     </div>
@@ -237,6 +278,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <div class="toolbar">
     <h3>端到端可用节点</h3>
     <span class="count" id="listCount"></span>
+    <span class="sort-hint" title="编号越小越快"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h5"/><path d="m16 15 3 3 3-3"/></svg>按速度降序 · 三平台全通</span>
     <div class="spacer"></div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -248,7 +290,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <div class="empty">
       <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
       <h4>正在加载端到端结果</h4>
-      <p>后台每 30 分钟用 sing-box 实测一次，稍后会列出真实可访问 Google / YouTube 的节点。</p>
+      <p>后台每 30 分钟用 sing-box 实测一次，稍后会列出真实可访问 Google / YouTube / X 的节点。</p>
     </div>
   </div>
 
@@ -303,8 +345,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtMs = ms => ms == null ? "—" : (ms >= 1000 ? (ms / 1000).toFixed(1) + "s" : ms + "ms");
 
-function toast(msg) {
-  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+const ICO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const ICO_ERR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>';
+function toast(msg, type) {
+  const t = $("toast");
+  t.innerHTML = (type === "err" ? ICO_ERR : ICO_OK) + "<span>" + esc(msg) + "</span>";
+  t.classList.toggle("err", type === "err");
+  t.classList.add("show");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
 }
 function setLoading(on) {
@@ -362,9 +409,13 @@ function renderList() {
   // 按备注数字顺序：share1223-1、share1223-2、…（编号即综合质量降序：速度优先 + Google 延迟低；三平台全通才入选）
   const numOf = (n) => { const m = /share1223-(\d+)/.exec(n.name || ""); return m ? parseInt(m[1], 10) : 1e9; };
   nodes.sort((a, b) => numOf(a) - numOf(b));
+  const maxSpd = Math.max(0.01, ...nodes.map(n => (n.e2e && n.e2e.speed_mbps) || 0));
   $("listCount").textContent = "· " + nodes.length + " 个" + (state.e2e ? " · " + e2eTime(state.e2e.generated_at) : "");
   if (!nodes.length) {
-    box.innerHTML = `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h4>暂无可用节点</h4><p>换个关键词，或等待下一轮自动重测。</p></div>`;
+    const searching = !!state.q;
+    box.innerHTML = searching
+      ? `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h4>没有匹配的节点</h4><p>「${esc(state.q)}」没有匹配结果，试试搜索编号、地区或 IP。</p></div>`
+      : `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div><h4>暂无可用节点</h4><p>本轮没有三平台全通的节点，后台每 30 分钟重测，稍后自动更新。</p></div>`;
     updateFab();
     return;
   }
@@ -377,7 +428,10 @@ function renderList() {
     if (e.google_ms != null) parts.push(`<span class="g">G ${fmtMs(e.google_ms)}</span>`);
     if (e.youtube_ms != null) parts.push(`<span class="y">YT ${fmtMs(e.youtube_ms)}</span>`);
     if (e.twitter_ms != null) parts.push(`<span class="t">X ${fmtMs(e.twitter_ms)}</span>`);
-    if (e.speed_mbps != null) parts.push(`<span class="sp">${e.speed_mbps} Mb/s</span>`);
+    if (e.speed_mbps != null) {
+      const pct = Math.max(4, Math.min(100, Math.round(e.speed_mbps / maxSpd * 100)));
+      parts.push(`<span class="sp">${e.speed_mbps} Mb/s<span class="spbar"><i style="width:${pct}%"></i></span></span>`);
+    }
     if (e.exit_ip) parts.push(`<span class="ip">${esc(e.exit_ip)}</span>`);
     return `<div class="row${sel}" data-key="${esc(n.key)}">
       <div class="check" role="checkbox" aria-checked="${!!sel}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
@@ -404,7 +458,7 @@ function renderList() {
       const n = usableNodes().find(x => ("e2e|" + x.host + ":" + x.port) === btn.dataset.copy);
       if (!n || !n.uri) return;
       try { await navigator.clipboard.writeText(n.uri); toast("已复制 vless:// 链接"); }
-      catch (_) { toast("复制失败，请手动复制"); }
+      catch (_) { toast("复制失败，请手动复制","err"); }
     });
   });
   updateFab();
@@ -434,7 +488,7 @@ async function loadE2E() {
   if (state.loading) return;
   setLoading(true);
   $("status").innerHTML = "正在加载端到端实测结果…";
-  $("list").innerHTML = Array.from({ length: 5 }, () => '<div class="skel"></div>').join("");
+  $("list").innerHTML = Array.from({ length: 6 }, () => '<div class="skel"><span class="sk-check"></span><span class="sk-ord"></span><span class="sk-body"><i></i><i></i></span></div>').join("");
   try {
     const res = await fetch(E2E_API + "?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("无法读取 e2e.json");
@@ -457,7 +511,7 @@ async function loadE2E() {
 
 async function doExport() {
   const { nodes } = collectSelected();
-  if (!nodes.length) { toast("没有可用节点可导出"); return; }
+  if (!nodes.length) { toast("没有可用节点可导出","err"); return; }
   const text = nodes.map(n => n.uri).filter(Boolean).join("\n") + "\n";
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
@@ -474,19 +528,27 @@ $("btnExport").addEventListener("click", doExport);
 $("fabExport").addEventListener("click", doExport);
 $("fabCopy").addEventListener("click", async () => {
   const { nodes } = collectSelected();
-  if (!nodes.length) { toast("没有可用节点"); return; }
+  if (!nodes.length) { toast("没有可用节点","err"); return; }
   const text = nodes.map(n => n.uri).filter(Boolean).join("\n") + "\n";
   try { await navigator.clipboard.writeText(text); toast("已复制 " + nodes.length + " 条 vless:// 链接"); }
-  catch (_) { toast("复制失败，请改用导出 TXT"); }
+  catch (_) { toast("复制失败，请改用导出 TXT","err"); }
 });
 $("fabClear").addEventListener("click", () => { state.selected = new Set(); renderList(); });
 $("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
+$("descToggle").addEventListener("click", () => {
+  const box = $("heroDesc"), btn = $("descToggle");
+  const isCollapsed = box.classList.contains("collapsed");
+  box.classList.toggle("collapsed", !isCollapsed);
+  btn.classList.toggle("open", isCollapsed);
+  btn.setAttribute("aria-expanded", isCollapsed ? "true" : "false");
+  btn.querySelector("span").textContent = isCollapsed ? "收起说明" : "展开说明";
+});
 
 /* ---------- QR: 扫码导入节点 ---------- */
 const qrState = { nodes: [], idx: 0 };
 function openQR() {
   const { nodes } = collectSelected();
-  if (!nodes.length) { toast("没有可用节点"); return; }
+  if (!nodes.length) { toast("没有可用节点","err"); return; }
   qrState.nodes = nodes.filter(n => n.uri);
   if (!qrState.nodes.length) { toast("节点缺少链接"); return; }
   qrState.idx = 0;
@@ -523,7 +585,7 @@ $("qrCopy").addEventListener("click", async () => {
   const n = qrState.nodes[qrState.idx];
   if (!n) return;
   try { await navigator.clipboard.writeText(n.uri); toast("已复制 " + n.name + " 的链接"); }
-  catch (_) { toast("复制失败，请长按二维码或用导出 TXT"); }
+  catch (_) { toast("复制失败，请长按二维码或用导出 TXT","err"); }
 });
 $("qrSave").addEventListener("click", () => {
   const svgEl = $("qrImg").querySelector("svg");
