@@ -8,6 +8,16 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:  # 允许手动触发
+    inputs:
+      fresh:
+        description: '忽略上一批，只测新抓取的节点（true/false）'
+        required: false
+        default: 'false'
+      limit:
+        description: '候选节点数量'
+        required: false
+        default: '40'
+
 
 concurrency:
   group: refresh-e2e
@@ -43,8 +53,9 @@ jobs:
           python scripts/singbox_check.py \
             --singbox ./sing-box-1.14.10-linux-amd64/sing-box \
             --origin github \
-            --limit 40 \
+            --limit ${{ inputs.limit || 40 }} \
             --workers 8 \
+            ${{ inputs.fresh == 'true' && '--no-prev' || '' }} \
             --out _sb_auto.json \
             --web-out public/e2e.json \
             --no-report
