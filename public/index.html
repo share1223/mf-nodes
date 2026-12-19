@@ -318,7 +318,9 @@ function renderList() {
     const q = state.q.toLowerCase();
     nodes = nodes.filter(n => (n.name + " " + n.host + ":" + n.port).toLowerCase().includes(q));
   }
-  nodes.sort((a, b) => (a.e2e.youtube_ms == null ? 9e9 : a.e2e.youtube_ms) - (b.e2e.youtube_ms == null ? 9e9 : b.e2e.youtube_ms));
+  // 按备注数字顺序：share1223-1、share1223-2、…（编号即端到端延迟升序）
+  const numOf = (n) => { const m = /share1223-(\d+)/.exec(n.name || ""); return m ? parseInt(m[1], 10) : 1e9; };
+  nodes.sort((a, b) => numOf(a) - numOf(b));
   $("listCount").textContent = "· " + nodes.length + " 个" + (state.e2e ? " · " + e2eTime(state.e2e.generated_at) : "");
   if (!nodes.length) {
     box.innerHTML = `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h4>暂无可用节点</h4><p>换个关键词，或等待下一轮自动重测。</p></div>`;

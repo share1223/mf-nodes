@@ -391,23 +391,51 @@ def write_report(nodes: list[dict], results: list[dict], sources_ok: int, out: s
 
 
 def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json") -> str:
-    """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。"""
+    """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
+
+    可用节点按端到端延迟（YouTube）升序编号 share1223-1 .. share1223-N，
+    并同步改写 vless:// 链接的 fragment，使导出/导入客户端后的备注一致。
+    """
+    # 只对可用节点编号；按 YouTube 延迟升序，无数据的排最后
+    usable = [n for n in data["nodes"] if n.get("usable")]
+
+    def _delay(n):
+        v = n.get("youtube_ms")
+        return v if isinstance(v, (int, float)) else 1e15
+
+    labels = {}
+    for i, n in enumerate(sorted(usable, key=_delay), 1):
+        labels[(n["host"], n["port"])] = "share1223-%d" % i
+
     nodes = []
     for n in data["nodes"]:
-        name = n.get("name", "")
-        try:
-            name = urllib.parse.unquote(name)
-        except Exception:
-            pass
+        label = labels.get((n["host"], n["port"]))
+        if label:
+            # 页面备注 + 导出链接备注统一为 share1223-N
+            uri = n.get("uri", "").split("#", 1)[0] + "#" + label
+            name = label
+        else:
+            uri = n.get("uri", "")
+            name = n.get("name", "")
+            try:
+                name = urllib.parse.unquote(name)
+            except Exception:
+                pass
         nodes.append({
             "host": n["host"], "port": n["port"], "name": name,
             "security": n.get("security", ""), "type": n.get("type", ""),
-            "uri": n.get("uri", ""),
+            "uri": uri,
             "ok_google": bool(n.get("ok_google")), "ok_youtube": bool(n.get("ok_youtube")),
             "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
             "usable": bool(n.get("usable")),
         })
+    # 数组本身按备注数字排序：share1223-1、2、3…（不可用节点排最后）
+    def _num(node):
+        m = re.match(r"share1223-(\d+)$", node.get("name", ""))
+        return int(m.group(1)) if m else 10 ** 6
+
+    nodes.sort(key=_num)
     web = {
         "ok": True,
         "generated_at": data["generated_at"],
