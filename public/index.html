@@ -229,8 +229,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <section class="kpis">
     <div class="kpi"><div class="k">实测节点</div><div class="v" id="kTested">—</div><div class="spark" id="kTestedSub">本轮端到端检测</div></div>
     <div class="kpi ok"><div class="k">端到端可用</div><div class="v" id="kE2E">—</div><div class="spark" id="kE2ESub">Google+YouTube 均通</div></div>
-    <div class="kpi blue"><div class="k">最快 YouTube</div><div class="v" id="kFast">—</div><div class="spark" id="kFastSub">端到端实测延迟</div></div>
-    <div class="kpi"><div class="k">平均延迟</div><div class="v" id="kAvg">—</div><div class="spark" id="kAvgSub">可用节点 YouTube</div></div>
+    <div class="kpi blue"><div class="k">最快 Google</div><div class="v" id="kFast">—</div><div class="spark" id="kFastSub">端到端实测延迟</div></div>
+    <div class="kpi"><div class="k">平均延迟</div><div class="v" id="kAvg">—</div><div class="spark" id="kAvgSub">可用节点 Google</div></div>
     <div class="kpi warn"><div class="k">平均测速</div><div class="v" id="kSpd">—</div><div class="spark" id="kSpdSub">可用节点下载</div></div>
   </section>
 
@@ -338,11 +338,11 @@ function renderKPIs() {
   $("kE2E").textContent = usable.length;
   $("kE2ESub").textContent = "共实测 " + (e2e.tested || 0) + " 个";
 
-  const yts = usable.map(n => n.youtube_ms).filter(v => v != null).sort((a, b) => a - b);
-  const fastest = yts[0];
+  const gls = usable.map(n => n.google_ms).filter(v => v != null).sort((a, b) => a - b);
+  const fastest = gls[0];
   $("kFast").innerHTML = fastest != null ? fmtMs(fastest) : "—";
-  $("kFastSub").textContent = "端到端实测延迟";
-  const avg = yts.length ? Math.round(yts.reduce((a, b) => a + b, 0) / yts.length) : null;
+  $("kFastSub").textContent = "Google 实测延迟";
+  const avg = gls.length ? Math.round(gls.reduce((a, b) => a + b, 0) / gls.length) : null;
   $("kAvg").innerHTML = avg != null ? fmtMs(avg) : "—";
   const spds = usable.map(n => n.speed_mbps).filter(v => v != null);
   const avgSpd = spds.length ? (spds.reduce((a, b) => a + b, 0) / spds.length).toFixed(2) : null;
@@ -359,7 +359,7 @@ function renderList() {
     const q = state.q.toLowerCase();
     nodes = nodes.filter(n => (n.name + " " + n.host + ":" + n.port).toLowerCase().includes(q));
   }
-  // 按备注数字顺序：share1223-1、share1223-2、…（编号即端到端延迟升序）
+  // 按备注数字顺序：share1223-1、share1223-2、…（编号即综合质量降序：Google 延迟低 + 速度快）
   const numOf = (n) => { const m = /share1223-(\d+)/.exec(n.name || ""); return m ? parseInt(m[1], 10) : 1e9; };
   nodes.sort((a, b) => numOf(a) - numOf(b));
   $("listCount").textContent = "· " + nodes.length + " 个" + (state.e2e ? " · " + e2eTime(state.e2e.generated_at) : "");
@@ -386,7 +386,7 @@ function renderList() {
         <div class="meta">${esc(proto)} · ${esc(n.host)}:${n.port}</div>
         <div class="e2e-detail">${parts.join('<span class="sep">·</span>')}</div>
       </div>
-      <span class="tcp">${e.youtube_ms != null ? fmtMs(e.youtube_ms) : "—"}</span>
+      <span class="tcp">${e.google_ms != null ? fmtMs(e.google_ms) : "—"}</span>
       <span class="e2epill">端到端可用</span>
       <button class="copy" data-copy="${esc(n.key)}" title="复制 vless://">复制</button>
     </div>`;

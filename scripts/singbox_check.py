@@ -445,18 +445,38 @@ def normalize_client_uri(uri: str, label: str) -> str:
 def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json") -> str:
     """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
 
-    可用节点按端到端延迟（YouTube）升序编号 share1223-1 .. share1223-N，
+    可用节点按综合质量分降序编号 share1223-1 .. share1223-N：
+    质量分 = 0.6 * 延迟分（Google 延迟越低越高） + 0.4 * 速度分（speed_mbps 越高越高），
+    两项都在本批可用节点内做 min-max 归一化。share1223-1 即综合最优节点。
     并同步改写 vless:// 链接的 fragment，使导出/导入客户端后的备注一致。
     """
-    # 只对可用节点编号；按 YouTube 延迟升序，无数据的排最后
+    # 只对可用节点编号；按综合质量分（延迟低 + 速度快）降序
     usable = [n for n in data["nodes"] if n.get("usable")]
 
-    def _delay(n):
-        v = n.get("youtube_ms")
-        return v if isinstance(v, (int, float)) else 1e15
+    def _avg_lat(n):
+        v = n.get("google_ms")
+        return v if isinstance(v, (int, float)) else None
+
+    def _spd(n):
+        v = n.get("speed_mbps")
+        return v if isinstance(v, (int, float)) else 0.0
+
+    lats = [_avg_lat(n) for n in usable]
+    spds = [_spd(n) for n in usable]
+    valid_lats = [v for v in lats if v is not None]
+    lo_lat, hi_lat = (min(valid_lats), max(valid_lats)) if valid_lats else (0, 1)
+    lo_spd, hi_spd = (min(spds), max(spds)) if spds else (0, 1)
+    lat_span = (hi_lat - lo_lat) or 1
+    spd_span = (hi_spd - lo_spd) or 1
+
+    def _quality(n):
+        lat = _avg_lat(n)
+        lat_norm = 1 - ((lat - lo_lat) / lat_span) if lat is not None else 0.0
+        spd_norm = (_spd(n) - lo_spd) / spd_span
+        return 0.6 * lat_norm + 0.4 * spd_norm
 
     labels = {}
-    for i, n in enumerate(sorted(usable, key=_delay), 1):
+    for i, n in enumerate(sorted(usable, key=_quality, reverse=True), 1):
         labels[(n["host"], n["port"])] = "share1223-%d" % i
 
     nodes = []
