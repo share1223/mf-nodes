@@ -820,15 +820,23 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
     筛选门槛（全部满足才进入 usable）：
       1) Google + YouTube + X(Twitter) 三者全通；
       2) 有国内延迟 cn_ms（Globalping 大陆 probe 实测到）；
-      3) 有速度 speed_mbps（测速成功）。
+      3) 有速度 speed_mbps（测速成功）；
+      4) **快**：speed_mbps >= FAST_SPEED_MIN (1.0 Mb/s) 且 cn_ms <= FAST_CN_MAX (300ms)。
+         如果一轮严格门槛下 0 个，则自动放宽一档（0.6 / 400ms），仍 0 才退回原口径。
     没有延迟或没有速度的节点直接淘汰（不编号、不展示）。
     并同步改写 vless:// 链接的 fragment，使导出/导入客户端后的备注一致。
     """
     def _has_num(v):
         return isinstance(v, (int, float)) and v == v
 
-    usable = [n for n in data["nodes"]
-              if n.get("usable") and _has_num(n.get("cn_ms")) and _has_num(n.get("speed_mbps"))]
+    base = [n for n in data["nodes"]
+            if n.get("usable") and _has_num(n.get("cn_ms")) and _has_num(n.get("speed_mbps"))]
+    FAST_SPEED_MIN, FAST_CN_MAX = 1.0, 300.0
+    usable = [n for n in base if n["speed_mbps"] >= FAST_SPEED_MIN and n["cn_ms"] <= FAST_CN_MAX]
+    if not usable:
+        usable = [n for n in base if n["speed_mbps"] >= 0.6 and n["cn_ms"] <= 400.0]
+    if not usable:
+        usable = base
 
     def _cn(n):
         v = n.get("cn_ms")

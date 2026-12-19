@@ -16,7 +16,7 @@ on:
       limit:
         description: '候选节点数量'
         required: false
-        default: '120'
+        default: '200'
 
 
 concurrency:
@@ -41,7 +41,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install Python deps
-        run: pip install requests
+        run: pip install requests pyyaml
 
       - name: Download sing-box (Linux amd64)
         run: |
@@ -57,7 +57,7 @@ jobs:
           python scripts/singbox_check.py \
             --singbox ./sing-box-1.14.10-linux-amd64/sing-box \
             --origin github \
-            --limit ${{ inputs.limit || 120 }} \
+            --limit ${{ inputs.limit || 200 }} \
             --workers 8 \
             ${{ inputs.fresh == 'true' && '--no-prev' || '' }} \
             --out _sb_auto.json \
