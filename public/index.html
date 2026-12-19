@@ -117,8 +117,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .toolbar{display:flex;align-items:center;gap:10px;margin:24px 0 12px;flex-wrap:wrap}
 .toolbar h3{font-size:14px;margin:0;font-weight:600;letter-spacing:.3px}
 .toolbar .count{font-size:12px;color:var(--fg3)}
-.sort-hint{font-size:11.5px;color:var(--acc);background:rgba(79,140,255,.09);border:1px solid rgba(79,140,255,.24);padding:3px 9px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.sort-hint{font-size:11.5px;color:var(--acc);background:var(--acc-soft);border:1px solid var(--acc-soft3);padding:3px 9px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .sort-hint svg{width:12px;height:12px;flex:0 0 auto}
+.fresh{font-size:11px;color:var(--warn);background:rgba(255,184,77,.10);border:1px solid rgba(255,184,77,.28);padding:3px 9px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.fresh svg{width:11px;height:11px;flex:0 0 auto}
 .search{position:relative;flex:1;min-width:160px;max-width:280px}
 .search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--fg);font-size:12.5px;padding:8px 12px 8px 32px;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
 .search input:focus{border-color:var(--acc);background:var(--acc-soft2)}
@@ -219,6 +221,38 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .fmtopt.on .fi{background:var(--acc);border-color:var(--acc)}
 .fmtfoot{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
 
+/* ---------- view toggle ---------- */
+.view-toggle{display:inline-flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.vtab{width:30px;height:26px;padding:0;border:0;background:transparent;color:var(--fg3);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.vtab:hover{color:var(--fg)}
+.vtab.on{background:var(--acc-soft);color:var(--acc)}
+.list.table{display:table;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0 6px}
+.list.table .row{display:table-row;background:var(--card);border:1px solid var(--line);border-radius:0;cursor:pointer;transition:background .15s;padding:0}
+.list.table .row:hover{background:var(--card-hi)}
+.list.table .row.sel{background:var(--acc-soft2)}
+.list.table .row > *{display:table-cell;vertical-align:middle;padding:8px 12px}
+.list.table .check{width:18px}
+.list.table .ord{width:24px;text-align:right}
+.list.table .info{width:auto}
+.list.table .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list.table .meta{font-size:11px;color:var(--fg3);margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list.table .e2e-detail{margin-top:0;flex-wrap:nowrap;overflow:hidden}
+.list.table .tcp{width:56px;text-align:right}
+.list.table .e2epill{width:64px;text-align:center}
+.list.table .copy{width:54px}
+.list.table .e2e-detail .spbar{display:none}
+
+/* ---------- filters ---------- */
+.filter-panel{display:none;gap:12px 16px;flex-wrap:wrap;margin:14px 0 16px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.filter-panel.show{display:flex}
+.fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fg-label{font-size:11.5px;color:var(--fg3);margin-right:2px}
+.fchip{font-size:11px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg-soft);color:var(--fg2);cursor:pointer;user-select:none;transition:all .15s;white-space:nowrap}
+.fchip:hover{color:var(--fg)}
+.fchip.on{background:var(--acc-soft);color:var(--acc);border-color:var(--acc-soft3)}
+.fsel{font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg-soft);color:var(--fg2);font-family:inherit;cursor:pointer;outline:none}
+.fsel:focus{border-color:var(--acc)}
+
 /* ---------- notes ---------- */
 .notes{margin-top:30px;color:var(--fg3);font-size:11.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:16px}
 .notes b{color:var(--fg2);font-weight:600}
@@ -318,10 +352,39 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <h3>端到端可用节点</h3>
     <span class="count" id="listCount"></span>
     <span class="sort-hint" title="编号越小越快"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h5"/><path d="m16 15 3 3 3-3"/></svg>按速度降序 · 三平台全通</span>
+    <span class="fresh" id="freshBadge" title="本轮端到端实测时间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
     <div class="spacer"></div>
+    <button class="btn-ghost btn-sm" id="filterBtn" title="筛选">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+      筛选
+    </button>
+    <div class="view-toggle" id="viewToggle" title="切换视图">
+      <button class="vtab on" data-view="card" title="卡片视图"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+      <button class="vtab" data-view="table" title="表格视图"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18M3 12h18M3 21h18M3 3v18M9 3v18M15 3v18M21 3v18"/></svg></button>
+    </div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input id="q" type="search" placeholder="搜索名称 / 地区 / IP…" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="filter-panel" id="filterPanel">
+    <div class="fgroup">
+      <span class="fg-label">协议</span>
+      <div class="fchips" id="protoChips"></div>
+    </div>
+    <div class="fgroup">
+      <span class="fg-label">Google 延迟</span>
+      <select class="fsel" id="latRange">
+        <option value="">全部</option>
+        <option value="lt1000">&lt; 1 秒</option>
+        <option value="lt500">&lt; 500ms</option>
+        <option value="gt1000">&gt; 1 秒</option>
+      </select>
+    </div>
+    <div class="fgroup">
+      <span class="fg-label"></span>
+      <button class="btn-ghost btn-sm" id="filterReset">重置</button>
     </div>
   </div>
 
@@ -386,7 +449,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <script src="/qrcode.min.js"></script>
 <script>
 const E2E_API = "/e2e.json";
-const state = { e2e: null, selected: new Set(), loading: false, q: "" };
+const state = { e2e: null, selected: new Set(), loading: false, q: "", filters: { proto: new Set(), lat: "" } };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -443,8 +506,21 @@ function renderKPIs() {
   $("kSpd").innerHTML = avgSpd != null ? avgSpd + '<span class="u">Mb/s</span>' : "—";
 }
 
+function renderFilters() {
+  const types = new Set();
+  (state.e2e && state.e2e.nodes || []).forEach(n => types.add(n.type || "tcp"));
+  const protos = [...types].sort();
+  $("protoChips").innerHTML = protos.map(t => `<span class="fchip${state.filters.proto.has(t) ? " on" : ""}" data-proto="${t}">${t}</span>`).join("");
+  $("protoChips").querySelectorAll(".fchip").forEach(c => c.addEventListener("click", () => {
+    if (state.filters.proto.has(c.dataset.proto)) state.filters.proto.delete(c.dataset.proto);
+    else state.filters.proto.add(c.dataset.proto);
+    renderFilters();
+    renderList();
+  }));
+}
 function renderList() {
   const box = $("list");
+  applyView();
   let nodes = usableNodes().map(n => ({
     key: "e2e|" + n.host + ":" + n.port, uri: n.uri, name: n.name || n.host,
     host: n.host, port: n.port, security: n.security, type: n.type, e2e: n,
@@ -453,11 +529,23 @@ function renderList() {
     const q = state.q.toLowerCase();
     nodes = nodes.filter(n => (n.name + " " + n.host + ":" + n.port).toLowerCase().includes(q));
   }
+  // 协议筛选
+  if (state.filters.proto.size) {
+    nodes = nodes.filter(n => state.filters.proto.has(n.type || "tcp"));
+  }
+  // 延迟筛选（Google）
+  const lat = state.filters.lat;
+  if (lat === "lt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) < 1000);
+  else if (lat === "lt500") nodes = nodes.filter(n => (n.e2e.google_ms || 0) < 500);
+  else if (lat === "gt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) >= 1000);
   // 按备注数字顺序：share1223-1、share1223-2、…（编号即综合质量降序：速度优先 + Google 延迟低；三平台全通才入选）
   const numOf = (n) => { const m = /share1223-(\d+)/.exec(n.name || ""); return m ? parseInt(m[1], 10) : 1e9; };
   nodes.sort((a, b) => numOf(a) - numOf(b));
   const maxSpd = Math.max(0.01, ...nodes.map(n => (n.e2e && n.e2e.speed_mbps) || 0));
-  $("listCount").textContent = "· " + nodes.length + " 个" + (state.e2e ? " · " + e2eTime(state.e2e.generated_at) : "");
+  $("listCount").textContent = "· " + nodes.length + " 个";
+  if (state.e2e && state.e2e.generated_at) {
+    $("freshBadge").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 实测 ' + e2eTime(state.e2e.generated_at);
+  }
   if (!nodes.length) {
     const searching = !!state.q;
     box.innerHTML = searching
@@ -545,6 +633,7 @@ async function loadE2E() {
     state.selected = new Set();
     renderKPIs();
     renderList();
+    renderFilters();
     const n = usableNodes().length;
     $("status").innerHTML = `<b>已载入</b>：${data.tested} 个节点中 ${n} 个可真实访问 Google + YouTube + X（${e2eTime(data.generated_at)}）。后台每 30 分钟自动重测。`;
     toast("已载入 " + n + " 个端到端可用节点");
@@ -644,7 +733,10 @@ $("fabExport").addEventListener("click", openFmt);
 $("fmtClose").addEventListener("click", closeFmt);
 $("fmtClose2").addEventListener("click", closeFmt);
 $("fmtMask").addEventListener("click", (e) => { if (e.target === $("fmtMask")) closeFmt(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeFmt(); closeQR(); } });
+$("filterBtn").addEventListener("click", () => $("filterPanel").classList.toggle("show"));
+$("latRange").addEventListener("change", (e) => { state.filters.lat = e.target.value; renderList(); });
+$("filterReset").addEventListener("click", () => { state.filters.proto = new Set(); state.filters.lat = ""; $("latRange").value = ""; renderFilters(); renderList(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeFmt(); closeQR(); $("filterPanel").classList.remove("show"); } });
 $("fabCopy").addEventListener("click", async () => {
   const { nodes } = collectSelected();
   if (!nodes.length) { toast("没有可用节点","err"); return; }
@@ -664,6 +756,20 @@ $("themeToggle").addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme") || "dark";
   applyTheme(cur === "dark" ? "light" : "dark");
 });
+
+/* ---------- 视图切换 ---------- */
+let view = "card";
+function applyView() {
+  const list = $("list");
+  list.classList.toggle("table", view === "table");
+  document.querySelectorAll(".vtab").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  if (view === "table") { list.style.tableLayout = "fixed"; }
+}
+document.querySelectorAll(".vtab").forEach(b => b.addEventListener("click", () => {
+  view = b.dataset.view;
+  applyView();
+  renderList();
+}));
 (function initTheme() {
   let saved = localStorage.getItem("theme");
   if (!saved) saved = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
