@@ -47,8 +47,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 DEFAULT_SINGBOX = r"D:/研究/vless_test/sing-box-1.14.10-windows-amd64/sing-box.exe"
 GOOGLE_URL = "https://www.google.com/generate_204"
 YOUTUBE_URL = "https://www.youtube.com/"
-# X/Twitter：用一个轻量且能明确判定可达的端点（移动端 API 返回 200 即视为可访问）
-TWITTER_URL = "https://api.x.com/2/tweets/search/recent?query=hi"
+# X/Twitter：直接测 x.com 网页（用户浏览器实际访问的域名），必须 200 且页面含 X/Twitter 特征才算通
+TWITTER_URL = "https://x.com/"
 SPEED_URL = "https://i.ytimg.com/vi/7wtfhZwyrcc/hqdefault.jpg"
 
 # 每节点测速时的本地混合代理端口（多 worker 并行时用不同端口）
@@ -322,7 +322,7 @@ def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float 
         try:
             r = requests.get(GOOGLE_URL, proxies=prox, timeout=timeout, verify=verify)
             res["google_ms"] = round((time.time() - t0) * 1000)
-            res["ok_google"] = r.status_code in (200, 204, 301, 302)
+            res["ok_google"] = r.status_code == 204 or (r.status_code == 200 and len(r.content) == 0)
         except Exception as e:
             res["err"] += "g:" + type(e).__name__
         # YouTube
@@ -336,14 +336,17 @@ def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float 
                 res["ok_youtube"] = r.status_code == 200 and ("youtube" in body or "yt" in body)
             except Exception as e:
                 res["err"] += " y:" + type(e).__name__
-        # X / Twitter（在 YouTube 通过后再测；api.x.com 返回 200/401/403 都算可达，连接失败才算不通）
+        # X / Twitter（在 YouTube 通过后再测；必须 x.com 网页返回 200 且页面含 X/Twitter 特征才算通）
         if res["ok_youtube"]:
             t0 = time.time()
             try:
                 r = requests.get(TWITTER_URL, proxies=prox, timeout=timeout, verify=verify,
                                  headers={"user-agent": UA}, allow_redirects=True)
+                body = r.text[:20000].lower()
                 res["twitter_ms"] = round((time.time() - t0) * 1000)
-                res["ok_twitter"] = r.status_code in (200, 401, 403, 400)
+                res["ok_twitter"] = (r.status_code == 200
+                                     and ("twitter" in body or "x.com" in body)
+                                     and ("<html" in body or "<!doctype" in body))
             except Exception as e:
                 res["err"] += " t:" + type(e).__name__
         # 出口 IP
