@@ -115,3 +115,4 @@ https://raw.githubusercontent.com/chaishpish/free_server_v2ray/main/@TFMTProto
 https://raw.githubusercontent.com/NiREvil/vless/main/edge/assets/p-all.txt
 https://raw.githubusercontent.com/ovmvo/FreeSub/main/sub/raw/00.txt
 https://raw.githubusercontent.com/sitsaz/v2ray-configs/main/subscriptions/v2ray/subs/sub1.txt
+https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml

@@ -176,6 +176,97 @@ def parse_vless(uri: str):
     }
 
 
+def parse_clash_proxies(txt: str) -> list[dict]:
+    """解析 Clash 配置（clash.yaml 常见两种：JSON 体 或 YAML）里的 vless 代理 → 标准节点 dict。
+
+    把 clashes 的 proxies[] vless 条目拼回标准 vless:// URI，再交给 parse_vless 统一解析（保证字段一致）。
+    """
+    sp = (txt or "").strip()
+    if not sp:
+        return []
+    data = None
+    if sp[0] in "{[":
+        try:
+            data = json.loads(sp)
+        except Exception:
+            data = None
+    if data is None:
+        try:
+            import yaml  # type: ignore
+            data = yaml.safe_load(sp)
+        except Exception:
+            data = None
+    proxies = data.get("proxies") if isinstance(data, dict) else None
+    if not isinstance(proxies, list):
+        return []
+    out = []
+    for p in proxies:
+        if not isinstance(p, dict) or str(p.get("type", "")).lower() != "vless":
+            continue
+        try:
+            server = str(p.get("server") or "").strip()
+            port = int(p.get("port") or 0)
+            uid = str(p.get("uuid") or "").strip()
+            if not server or not (1 <= port <= 65535) or not uid:
+                continue
+            net = str(p.get("network") or "tcp")
+            ro = p.get("reality-opts") or {}
+            pbk = str(ro.get("public-key") or "")
+            sid = str(ro.get("short-id") or "")
+            tls = bool(p.get("tls"))
+            security = "reality" if pbk else ("tls" if tls else "none")
+            sni = str(p.get("servername") or p.get("sni") or "").strip()
+            fp = str(p.get("client-fingerprint") or "chrome")
+            flow = str(p.get("flow") or "")
+            path, host_param, service = "", "", ""
+            if net == "ws":
+                wo = p.get("ws-opts") or {}
+                path = str(wo.get("path") or "/")
+                hdr = wo.get("headers") or {}
+                host_param = str(hdr.get("Host") or hdr.get("host") or "")
+            elif net == "grpc":
+                go = p.get("grpc-opts") or {}
+                service = str(go.get("grpc-service-name") or "")
+            elif net == "xhttp":
+                xo = p.get("xhttp-opts") or {}
+                path = str(xo.get("path") or "")
+                host_param = str(xo.get("host") or "")
+            q = [("encryption", str(p.get("encryption") or "none") or "none"),
+                 ("security", security), ("type", net)]
+            if sni:
+                q.append(("sni", sni))
+            if fp:
+                q.append(("fp", fp))
+            if flow:
+                q.append(("flow", flow))
+            if pbk:
+                q.append(("pbk", pbk))
+            if sid:
+                q.append(("sid", sid))
+            if path:
+                q.append(("path", path))
+            if host_param:
+                q.append(("host", host_param))
+            if service:
+                q.append(("serviceName", service))
+            if p.get("skip-cert-verify"):
+                q.append(("allowInsecure", "1"))
+            if p.get("alpn"):
+                try:
+                    q.append(("alpn", ",".join(p.get("alpn"))))
+                except Exception:
+                    pass
+            qs = urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
+            name = str(p.get("name") or server)
+            uri = f"vless://{uid}@{server}:{port}?{qs}#" + urllib.parse.quote(name)
+            n = parse_vless(uri)
+            if n:
+                out.append(n)
+        except Exception:
+            continue
+    return out
+
+
 def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[list[dict], int, int]:
     if cache_path and os.path.exists(cache_path):
         d = json.load(open(cache_path, encoding="utf-8"))
@@ -195,6 +286,11 @@ def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[l
                 k = f'{n["uid"]}|{n["host"]}|{n["port"]}'
                 if k not in seen:
                     seen[k] = n
+        # Clash 配置（JSON/YAML 的 proxies[] 里的 vless）也并入
+        for n in parse_clash_proxies(txt):
+            k = f'{n["uid"]}|{n["host"]}|{n["port"]}'
+            if k not in seen:
+                seen[k] = n
     nodes = list(seen.values())
     # 排序：TLS/WS 优先（可端到端），其次 reality/tcp，其它靠后；同组内按端口常见度
     def rank(n):
