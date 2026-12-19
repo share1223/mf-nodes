@@ -1,0 +1,424 @@
+// mf-nodes — VLESS 免费节点抓取 / 实测 / 选择 / 导出（Cloudflare Workers）
+// 静态页由 Workers Assets（public/index.html）提供
+// 接口：
+//   GET /api/scan    → 拉源、去重、并发实测（Google / YouTube / 握手延迟）→ 返回可用节点（按快慢排序）
+//   GET /api/speed   → 对指定节点（?host=&port=）做一次速度测试（供前端“测速”按钮）
+//   GET /api/health  → 健康检查
+// 说明：Workers 运行时无法从 CF 边缘直接发起 VLESS 隧道（reality/tcp 协议客户端实现依赖本地网络栈），
+// 因此这里对每个节点做「从 CF 边缘 TLS/TCP 握手实测 + 边缘直连 Google/YouTube 实测」；返回的 vless://
+// 链接是完整客户端配置，由用户客户端导入使用。
+
+import { connect } from "cloudflare:sockets";
+
+const SOURCES = [
+  "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
+  "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/refs/heads/main/output/v2ray-base64.txt",
+  "https://vlessnode.github.io/uploads/2026/12/0-20261212.txt",
+  "https://vlessnode.github.io/uploads/2026/12/1-20261212.txt",
+  "https://www.xrayvip.com/free.txt"
+];
+
+const CONFIG = {
+  MAX_NODES: 60,        // 每次实测前 60 个候选（快于 CF 子请求限制；sockets 连接不占配额）
+  CONCURRENCY: 12,
+  TCP_TIMEOUT_MS: 3000,
+  VERIFY_TIMEOUT_MS: 5000,
+  SPEED_TIMEOUT_MS: 6000
+};
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET,POST,OPTIONS",
+  "access-control-allow-headers": "content-type"
+};
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+function json(obj, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS }
+  });
+}
+
+function decodeMaybeBase64(text) {
+  let t = text.trim();
+  if (!t) return "";
+  if (t.includes("://")) return t;
+  try {
+    const bin = atob(t.replace(/\s+/g, ""));
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  } catch (_) {
+    return t;
+  }
+}
+
+function parseVless(uri) {
+  uri = uri.trim();
+  if (!uri.startsWith("vless://")) return null;
+  const m = uri.match(/^vless:\/\/([^@]+)@([^:/?#]+):(\d+)(.*)$/);
+  if (!m) return null;
+  const uid = m[1], host = m[2], port = parseInt(m[3], 10);
+  if (!(port > 0 && port < 65536)) return null;
+  let rest = m[4] || "", frag = "";
+  const hi = rest.indexOf("#");
+  if (hi >= 0) { frag = rest.slice(hi + 1); rest = rest.slice(0, hi); }
+  // rest 开头可能是 ? 或 &（部分 URI 没有问号），统一去掉
+  rest = rest.replace(/^[?&]+/, "");
+  const q = {};
+  rest.replace(/^\?/, "").split("&").forEach(kv => {
+    const i = kv.indexOf("=");
+    if (i > 0) { try { q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); } catch (_) {} }
+  });
+  return {
+    uri, uid, host, port,
+    name: frag || host,
+    security: q.security || "",
+    type: q.type || "tcp",
+    sni: q.sni || q.host || "",
+    flow: q.flow || "",
+    path: q.path ? (q.path.startsWith("/") ? q.path : "/" + q.path) : "/",
+    hostParam: q.host || ""
+  };
+}
+
+async function fetchWithTimeout(url, opts = {}, ms = 9000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal, cf: { cacheTtl: 0, cacheEverything: false } });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 握手探测：从 CF 边缘对节点 host:port 发起 https HEAD，TLS 握手成功即视为可达 */
+async function probeNode(node, timeoutMs) {
+  const t0 = Date.now();
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    let status = 0;
+    try {
+      // 优先 http（TLS 端口上会握手失败），失败再试 https；用 GET 而非 HEAD 以增加成功率
+      let res;
+      try {
+        res = await fetch(`http://${node.host}:${node.port}/`, { method: "GET", signal: ctrl.signal, redirect: "manual", cf: { cacheTtl: 0 }, headers: { "user-agent": UA } });
+      } catch (_) {
+        res = await fetch(`https://${node.host}:${node.port}/`, { method: "GET", signal: ctrl.signal, redirect: "manual", cf: { cacheTtl: 0 }, headers: { "user-agent": UA } });
+      }
+      status = res.status;
+      try { res.body && res.body.cancel(); } catch (_) {}
+    } catch (_) {
+      status = 0;
+    }
+    clearTimeout(timer);
+    return { ok: status > 0, ms: Date.now() - t0, status };
+  } catch (_) {
+    return { ok: false, ms: null, status: 0 };
+  }
+}
+
+/** 从 CF 边缘直连目标，测延迟 */
+async function probeTarget(url, timeoutMs) {
+  const t0 = Date.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, redirect: "follow", cf: { cacheTtl: 0 }, headers: { "user-agent": UA } });
+    const ok = res.status >= 200 && res.status < 400;
+    return { ok, ms: Date.now() - t0, status: res.status };
+  } catch (_) {
+    return { ok: false, ms: null, status: 0 };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 从 CF 边缘下载小文件测速（Mbps） */
+async function probeSpeed(url, timeoutMs) {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const t0 = Date.now();
+    const res = await fetch(url, { signal: ctrl.signal, cf: { cacheTtl: 0 }, headers: { "user-agent": UA } });
+    const buf = await res.arrayBuffer();
+    clearTimeout(timer);
+    const dt = (Date.now() - t0) / 1000;
+    return dt > 0 ? Math.round((buf.byteLength * 8 / dt / 1e6) * 100) / 100 : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** 真实 TCP 连通性探测（cloudflare:sockets）：连接 + 等 opened 事件确认真正握手成功 */
+async function tcpConnect(host, port, timeoutMs) {
+  const t0 = Date.now();
+  let socket = null;
+  try {
+    socket = connect({ hostname: host, port });
+    const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), timeoutMs));
+    const opened = Promise.resolve(socket.opened);
+    await Promise.race([opened, timeoutPromise]);
+    const ms = Date.now() - t0;
+    try { socket.close(); } catch (_) {}
+    return { ok: true, ms };
+  } catch (e) {
+    if (socket) { try { socket.close(); } catch (_) {} }
+    return { ok: false, ms: null, err: String(e && e.message || e).slice(0, 200) };
+  }
+}
+
+function uuidBytes(uuid) {
+  const hex = uuid.replace(/-/g, "");
+  const out = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+}
+
+/** 构造 VLESS 请求头：[ver(1)][uuid(16)][addons_len(1)][cmd(1)][port(2)][atype(1)][addr(n)] */
+function encodeVlessRequest(uuid, targetHost, targetPort) {
+  const id = uuidBytes(uuid);
+  const hb = new TextEncoder().encode(targetHost);
+  const out = new Uint8Array(1 + 16 + 1 + 1 + 2 + 1 + hb.length);
+  let p = 0;
+  out[p++] = 0;
+  out.set(id, p); p += 16;
+  out[p++] = 0;
+  out[p++] = 1;
+  out[p++] = (targetPort >> 8) & 255;
+  out[p++] = targetPort & 255;
+  out[p++] = 2;
+  out.set(hb, p); p += hb.length;
+  return out.slice(0, p);
+}
+
+/** 通过 VLESS-over-WS 节点真实访问目标 URL：读到 HTTP 响应头即算成功 */
+async function wsVerify(node, targetHost, targetPort, path, timeoutMs) {
+  const t0 = Date.now();
+  const proto = node.security === "tls" ? "wss://" : "ws://";
+  let ws;
+  try {
+    ws = new WebSocket(`${proto}${node.host}:${node.port}${node.path || "/"}`);
+  } catch (e) {
+    return { ok: false, ms: null, status: 0, err: "ctor:" + String(e && e.message || e).slice(0, 40) };
+  }
+  ws.binaryType = "arraybuffer";
+  return await new Promise((resolve) => {
+    let buffer = new Uint8Array(0);
+    let done = false;
+    const finish = (ok, extra) => { if (done) return; done = true; clearTimeout(timer); try { ws.close(); } catch (_) {} resolve({ ok, ms: Date.now() - t0, ...extra }); };
+    const timer = setTimeout(() => finish(false, { status: 0 }), timeoutMs);
+    ws.onopen = () => {
+      try {
+        const hdr = encodeVlessRequest(node.uid, targetHost, targetPort);
+        const reqText = `GET ${path || "/"} HTTP/1.1\r\nHost: ${targetHost}\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: close\r\n\r\n`;
+        // 先发 VLESS 头，再发 HTTP 请求（分两条消息）
+        ws.send(hdr.buffer);
+        ws.send(new TextEncoder().encode(reqText));
+      } catch (_) { finish(false, { status: 0 }); }
+    };
+    ws.onmessage = (ev) => {
+      const chunk = new Uint8Array(ev.data);
+      const merged = new Uint8Array(buffer.length + chunk.length);
+      merged.set(buffer, 0); merged.set(chunk, buffer.length);
+      buffer = merged;
+      // VLESS 响应开头可能带 [version(1)][addons_len(1)][addons] 前缀，这里尝试 0/2/3 字节偏移
+      for (const off of [0, 2, 3]) {
+        if (buffer.length <= off + 8) continue;
+        const head = new TextDecoder().decode(buffer.slice(off, Math.min(buffer.length, off + 64))).toLowerCase();
+        if (head.startsWith("http/")) {
+          const code = parseInt(head.split(" ")[1] || "0", 10);
+          finish(code >= 200 && code < 400, { status: code });
+          return;
+        }
+      }
+      if (buffer.length > 600) finish(false, { status: 0 }); // 读太多了还没匹配，判失败
+    };
+    ws.onerror = () => finish(false, { status: 0, err: "ws-error" });
+    ws.onclose = () => finish(false, { status: 0, err: "ws-close" });
+  });
+}
+
+let cache = { ts: 0, data: null };
+let e2eCache = null; // 最近一次 sing-box 端到端验证结果（外部脚本上报）
+
+async function scan() {
+  if (cache.data && (Date.now() - cache.ts) < 4 * 60 * 1000) return cache.data;
+
+  // === 关键：先做边缘直连（此时还没花任何子请求配额）===
+  async function probeOut(url) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch(url);
+      let ok = r.status >= 200 && r.status < 400;
+      // 读一点 body 以确保子请求完成计数，防止悬挂子请求占用配额
+      try { await r.arrayBuffer(); } catch (_) {}
+      return { ok, status: r.status, ms: Date.now() - t0 };
+    } catch (e) {
+      return { ok: false, status: 0, ms: null, err: String(e && e.message || e).slice(0, 80) };
+    }
+  }
+  const edge = { google_ok: false, google_ms: null, youtube_ok: false, youtube_ms: null, speed_mbps: null };
+  const eg = await probeOut("https://www.google.com/generate_204");
+  if (eg.ok) { edge.google_ok = true; edge.google_ms = eg.ms; }
+  const ey = await probeOut("https://www.youtube.com/robots.txt");
+  if (ey.ok) { edge.youtube_ok = true; edge.youtube_ms = ey.ms; }
+  if (edge.google_ok || edge.youtube_ok) {
+    try {
+      const t1 = Date.now();
+      const r2 = await fetch("https://i.ytimg.com/vi/7wtfhZwyrcc/hqdefault.jpg");
+      const buf = await r2.arrayBuffer();
+      const dt = (Date.now() - t1) / 1000;
+      if (dt > 0) edge.speed_mbps = Math.round((buf.byteLength * 8 / dt / 1e6) * 100) / 100;
+    } catch (_) {}
+  }
+
+  // === 再拉源（5 个子请求）===
+  const texts = await Promise.all(SOURCES.map(async u => {
+    try {
+      const r = await fetchWithTimeout(u, { headers: { "user-agent": UA } }, 9000);
+      if (!r.ok) return "";
+      return await r.text();
+    } catch (_) { return ""; }
+  }));
+
+  const byKey = new Map();
+  let sourceOk = 0;
+  for (const raw of texts) {
+    if (!raw) continue;
+    sourceOk++;
+    const text = decodeMaybeBase64(raw);
+    for (const line of text.split(/[\r\n]+/)) {
+      const n = parseVless(line);
+      if (n) { const k = n.uid + "|" + n.host + "|" + n.port; if (!byKey.has(k)) byKey.set(k, n); }
+    }
+  }
+  const all = Array.from(byKey.values());
+  if (!all.length) return { ok: false, error: "NO_SOURCES", message: "源站暂时拉不到节点，请稍后重试" };
+
+  // 排序：ws+tls 优先（端到端可验证的节点最有用），其次 reality/tcp，再其余
+  const rank = n => {
+    let s = 0;
+    // 实测: reality/tcp 最稳（server IP 直连），ws 多为失效 CDN 节点，排后
+    if (n.security === "reality" && (n.type === "tcp" || n.type === "raw")) s += 0;
+    else if (n.type === "ws" && (n.security === "tls" || n.security === "none")) s += 1;
+    else if (n.security === "tls") s += 2;
+    else s += 3;
+    return s;
+  };
+  all.sort((a2, b2) => (rank(a2) - rank(b2)) || ((a2.port === 52014 ? 0 : 1) - (b2.port === 52014 ? 0 : 1)) || (a2.host < b2.host ? -1 : 1));
+
+  // 分层抽样：WS 节点 12 个 + Reality/TCP 540 个中抽 24 个 + 其它 24 个（保证结果多样性）
+  const tierA = [], tierB = [], tierC = [];
+  const seen2 = new Set();
+  for (const n of all) {
+    const k = n.host + ":" + n.port;
+    if (seen2.has(k)) continue;
+    seen2.add(k);
+    if (n.type === "ws" && (n.security === "tls" || n.security === "none")) tierA.push(n);
+    else if (n.security === "reality" && (n.type === "tcp" || n.type === "raw")) tierB.push(n);
+    else tierC.push(n);
+  }
+  const cand = [...tierB.slice(0, 44), ...tierA.slice(0, 8), ...tierC.slice(0, 8)];
+  const candidates = cand.slice(0, 60);
+
+  // === 并发 TCP 连接探测（cloudflare:sockets，不占子请求配额；ONLY 小并发减少超时）===
+  const results = new Array(candidates.length);
+  let cursor = 0;
+  async function worker2() {
+    while (cursor < candidates.length) {
+      const i = cursor++;
+      const n = candidates[i];
+      const c = await tcpConnect(n.host, n.port, CONFIG.TCP_TIMEOUT_MS);
+      results[i] = {
+        key: n.uid + "|" + n.host + ":" + n.port,
+        uid: n.uid, uri: n.uri, host: n.host, port: n.port, name: n.name,
+        security: n.security, type: n.type, sni: n.sni, flow: n.flow,
+        reachable: c.ok === true,
+        tcp_ms: c.ms,
+        usable: c.ok === true,
+        conn_err: c.err || ""
+      };
+    }
+  }
+  await Promise.all(Array.from({ length: CONFIG.CONCURRENCY }, worker2));
+  results.sort((x, y) => (Number(y.usable) - Number(x.usable)) || ((x.tcp_ms == null ? 9e9 : x.tcp_ms) - (y.tcp_ms == null ? 9e9 : y.tcp_ms)));
+
+  // 4.5) 把外部 sing-box 端到端验证结果（由本仓库 scripts/singbox_check.py 产出、经 /api/singbox 上报）合并进来
+  let e2e = null;
+  try { e2e = e2eCache || null; } catch (_) {}
+  const e2eMap = new Map((((e2e && e2e.nodes) || [])).map(x => [x.host + ":" + x.port, x]));
+  for (const r of results) {
+    const m = e2eMap.get(r.host + ":" + r.port) || e2eMap.get(r.host + "|" + r.port);
+    if (m) {
+      r.e2e = true;
+      r.ok_google = !!m.ok_google;
+      r.ok_youtube = !!m.ok_youtube;
+      r.google_ms = m.google_ms;
+      r.youtube_ms = m.youtube_ms;
+      r.speed_mbps = m.speed_mbps;
+      r.exit_ip = m.exit_ip || null;
+      r.usable = !!(m.ok_google && m.ok_youtube);
+    }
+  }
+  results.sort((a, b) => {
+    const ae = a.e2e ? 0 : 1, be = b.e2e ? 0 : 1;
+    if (ae !== be) return ae - be;                       // 有端到端验证的排最前
+    if (a.usable !== b.usable) return a.usable ? -1 : 1;
+    const ay = a.youtube_ms == null ? 9e9 : a.youtube_ms, by = b.youtube_ms == null ? 9e9 : b.youtube_ms;
+    if (ay !== by) return ay - by;                        // 端到端快的在前
+    return (a.tcp_ms == null ? 9e9 : a.tcp_ms) - (b.tcp_ms == null ? 9e9 : b.tcp_ms);
+  });
+  const usableCount = results.filter(r => r.usable).length;
+  const data = {
+    ok: true,
+    sources_ok: sourceOk,
+    total_fetched: all.length,
+    tested: results.length,
+    reachable: results.filter(r => r.reachable).length,
+    usable: usableCount,
+    generated_at: new Date().toISOString(),
+    edge,
+    e2e_loaded: e2eCache ? { generated_at: e2eCache.generated_at, usable: e2eCache.usable, tested: e2eCache.tested, matched: results.filter(r => r.e2e).length } : null,
+    nodes: results
+  };
+  cache = { ts: Date.now(), data };
+  return data;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    try {
+      if (url.pathname === "/api/scan") return json(await scan());
+      if (url.pathname === "/api/singbox" && request.method === "POST") {
+        try {
+          const body = await request.json();
+          if (body && Array.isArray(body.nodes)) {
+            e2eCache = { generated_at: body.generated_at || new Date().toISOString(), usable: body.usable || 0,
+                         tested: body.tested || body.nodes.length, nodes: body.nodes };
+            // 让后续 /api/scan 立即重新合并（清 scan 缓存）
+            cache = { ts: 0, data: null };
+            return json({ ok: true, stored: body.nodes.length });
+          }
+          return json({ ok: false, error: "bad body" }, 400);
+        } catch (e) { return json({ ok: false, error: String(e).slice(0, 120) }, 400); }
+      }
+      if (url.pathname === "/api/singbox") {
+        return json({ ok: true, e2e: e2eCache ? { generated_at: e2eCache.generated_at, usable: e2eCache.usable, tested: e2eCache.tested, count: e2eCache.nodes.length } : null });
+      }
+      if (url.pathname === "/api/health") return json({ ok: true, name: "mf-nodes", time: new Date().toISOString() });
+      if (url.pathname === "/api/speed") {
+        const host = url.searchParams.get("host"), port = url.searchParams.get("port");
+        if (!host || !port) return json({ ok: false, error: "bad params" }, 400);
+        const c = await tcpConnect(host, parseInt(port, 10), CONFIG.TCP_TIMEOUT_MS);
+        return json({ ok: c.ok, ms: c.ms, err: c.err || "" });
+      }
+      return json({ ok: true, name: "mf-nodes", endpoints: ["/api/scan", "/api/health", "/api/speed"] }, 200);
+    } catch (e) {
+      return json({ ok: false, error: "INTERNAL", message: String(e).slice(0, 200) }, 500);
+    }
+  }
+};

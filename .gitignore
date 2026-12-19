@@ -1,0 +1,13 @@
+.env
+scripts/.env
+*.log
+scripts/auto_refresh.log
+_sb_*.json
+_scan_*.json
+_*.html
+_*.png
+_*.js
+.wrangler/
+node_modules/
+
+_ws_local_test*.py

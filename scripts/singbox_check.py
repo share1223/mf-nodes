@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+mf-nodes sing-box 在线检测脚本
+--------------------------------
+直接抓取 GitHub 公开 VLESS 订阅源 → 用 sing-box 1.14.10 逐节点做真实端到端检测
+（经 sing-box 代理访问 Google / YouTube，测延迟 + 测速）→ 输出可用的节点列表。
+
+用法：
+  python singbox_check.py                 # 全流程：拉源 → 测速 → 输出结果
+  python singbox_check.py --limit 40      # 只测前 40 个候选
+  python singbox_check.py --out D:/研究/mf-nodes/out.json
+  python singbox_check.py --singbox "D:/研究/vless_test/sing-box-1.14.10-windows-amd64/sing-box.exe"
+
+依赖：Python 3.10+，requests（标准库之外仅此一个）
+输出 JSON 结构见文件末尾 write_report()。
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.parse
+
+import requests
+
+# ----------------------------------------------------------------------------
+# 配置
+# ----------------------------------------------------------------------------
+SOURCES = [
+    "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
+    "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/refs/heads/main/output/v2ray-base64.txt",
+    "https://vlessnode.github.io/uploads/2026/12/0-20261212.txt",
+    "https://vlessnode.github.io/uploads/2026/12/1-20261212.txt",
+    "https://www.xrayvip.com/free.txt",
+]
+
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+DEFAULT_SINGBOX = r"D:/研究/vless_test/sing-box-1.14.10-windows-amd64/sing-box.exe"
+GOOGLE_URL = "https://www.google.com/generate_204"
+YOUTUBE_URL = "https://www.youtube.com/"
+SPEED_URL = "https://i.ytimg.com/vi/7wtfhZwyrcc/hqdefault.jpg"
+
+# 每节点测速时的本地混合代理端口（多 worker 并行时用不同端口）
+PORT_BASE = 19100
+WORKERS = 8
+
+
+# ----------------------------------------------------------------------------
+# 抓源 + 解析
+# ----------------------------------------------------------------------------
+WORKER_SCAN = "https://mf.share1223.loc.cc/api/scan"
+
+
+def fetch_from_worker(timeout: int = 90) -> tuple[list[str] | None, int]:
+    """优先从 mf.share1223.loc.cc 的 /api/scan 拿候选池（和页面同批节点），失败则返回 None 走 GitHub。"""
+    try:
+        r = requests.get(WORKER_SCAN, timeout=timeout, headers={"user-agent": UA})
+        if r.ok:
+            d = r.json()
+            if d.get("ok") and d.get("nodes"):
+                lines = [n["uri"] for n in d["nodes"] if n.get("uri")]
+                return lines, 1
+    except Exception:
+        pass
+    return None, 0
+
+
+def fetch_sources(timeout: int = 25) -> tuple[list[str], int]:
+    texts, ok = [], 0
+    for u in SOURCES:
+        try:
+            r = requests.get(u, headers={"user-agent": UA}, timeout=timeout)
+            if r.ok and r.text.strip():
+                texts.append(r.text)
+                ok += 1
+        except Exception:
+            pass
+    return texts, ok
+
+
+def decode_maybe_b64(text: str) -> str:
+    t = text.strip()
+    if not t:
+        return ""
+    if "://" in t:
+        return t
+    try:
+        import base64
+        raw = base64.b64decode(t.replace("\n", "").replace("\r", "") + "=" * (-len(t) % 4))
+        s = raw.decode("utf-8", "ignore")
+        if "://" in s:
+            return s
+    except Exception:
+        pass
+    return t
+
+
+def parse_vless(uri: str):
+    uri = uri.strip()
+    if not uri.startswith("vless://"):
+        return None
+    m = re.match(r"^vless://([^@]+)@([^:/?#]+):(\d+)(.*)$", uri)
+    if not m:
+        return None
+    uid, host, port, rest = m.group(1), m.group(2), int(m.group(3)), m.group(4)
+    if not (1 <= port <= 65535):
+        return None
+    frag, frag_i = "", rest.find("#")
+    if frag_i >= 0:
+        frag, rest = rest[frag_i + 1:], rest[:frag_i]
+    rest = re.sub(r"^[?&]+", "", rest)
+    q = {}
+    for kv in rest.split("&"):
+        if "=" in kv:
+            k, v = kv.split("=", 1)
+            try:
+                q[urllib.parse.unquote(k)] = urllib.parse.unquote(v)
+            except Exception:
+                pass
+    return {
+        "uri": uri, "uid": uid, "host": host, "port": port,
+        "name": frag or host, "security": q.get("security", ""),
+        "type": q.get("type", "tcp"), "sni": q.get("sni", "") or q.get("host", ""),
+        "flow": q.get("flow", ""), "pbk": q.get("pbk", ""), "sid": q.get("sid", ""),
+        "fp": q.get("fp", ""), "path": q.get("path", "/"),
+        "hostParam": q.get("host", ""), "serviceName": q.get("serviceName", ""),
+    }
+
+
+def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[list[dict], int, int]:
+    if cache_path and os.path.exists(cache_path):
+        d = json.load(open(cache_path, encoding="utf-8"))
+        return d["nodes"], d.get("sources_total", 0), d.get("sources_ok", 0)
+    if origin == "worker":
+        lines, wok = fetch_from_worker()
+        if lines:
+            nodes = [n for n in (parse_vless(x) for x in lines) if n]
+            return nodes, 1, wok
+    texts, ok = fetch_sources()
+    seen = {}
+    for raw in texts:
+        txt = decode_maybe_b64(raw)
+        for line in txt.splitlines():
+            n = parse_vless(line)
+            if n:
+                k = f'{n["uid"]}|{n["host"]}|{n["port"]}'
+                if k not in seen:
+                    seen[k] = n
+    nodes = list(seen.values())
+    # 排序：TLS/WS 优先（可端到端），其次 reality/tcp，其它靠后；同组内按端口常见度
+    def rank(n):
+        # 实测: reality/tcp 最稳（服务器 IP 直连），ws (tls/ws) 多为失效的 CDN 节点，排后
+        if n["security"] == "reality" and n["type"] in ("tcp", "raw"):
+            return 0
+        if n["type"] == "ws" and n["security"] in ("tls", "none", ""):
+            return 1
+        if n["security"] == "tls":
+            return 2
+        return 3
+    nodes.sort(key=lambda n: (rank(n), 0 if n["port"] in (443, 8443, 2053, 2083, 2087, 2096, 52014) else 1, n["host"]))
+    return nodes, len(texts), ok
+
+
+# ----------------------------------------------------------------------------
+# sing-box 配置生成
+# ----------------------------------------------------------------------------
+def q(uri: str, key: str) -> str:
+    m = re.search(r"[?&]" + key + r"=([^&#]+)", uri)
+    return urllib.parse.unquote(m.group(1)) if m else ""
+
+
+def build_singbox_config(node: dict, mixed_port: int) -> dict:
+    """把一个 vless 节点变成 sing-box 1.14 可用的出站配置 + 本地 mixed 入站。"""
+    uri = node["uri"]
+    security = node.get("security", "")
+    net = node.get("type", "tcp")
+    sni = node.get("sni", "") or q(uri, "sni") or node["host"]
+    fp = node.get("fp") or q(uri, "fp") or "chrome"
+
+    out = {
+        "tag": "proxy", "type": "vless",
+        "server": node["host"], "server_port": node["port"], "uuid": node["uid"],
+    }
+    flow = q(uri, "flow") or node.get("flow", "")
+    if flow:
+        out["flow"] = flow
+
+    if security == "reality":
+        out["tls"] = {
+            "enabled": True, "server_name": sni,
+            "utls": {"enabled": True, "fingerprint": fp},
+            "reality": {"enabled": True, "public_key": q(uri, "pbk") or node.get("pbk", ""),
+                        "short_id": q(uri, "sid") or node.get("sid", "")},
+        }
+    elif security == "tls":
+        out["tls"] = {"enabled": True, "server_name": sni, "utls": {"enabled": True, "fingerprint": fp}}
+
+    path = q(uri, "path") or "/"
+    host = q(uri, "host")
+    if net == "ws":
+        h = {"Host": host or sni}
+        t = {"type": "ws", "path": path}
+        if h:
+            t["headers"] = h
+        out["transport"] = t
+    elif net == "grpc":
+        out["transport"] = {"type": "grpc", "service_name": q(uri, "serviceName") or ""}
+    elif net == "httpupgrade":
+        t = {"type": "httpupgrade", "path": path}
+        if host:
+            t["headers"] = {"Host": host}
+        out["transport"] = t
+
+    return {
+        "log": {"level": "error"},
+        "inbounds": [{"type": "mixed", "tag": "in", "listen": "127.0.0.1", "listen_port": mixed_port}],
+        "outbounds": [out],
+        "route": {"rules": [{"inbound": ["in"], "outbound": "proxy"}], "final": "proxy"},
+    }
+
+
+# ----------------------------------------------------------------------------
+# 检测
+# ----------------------------------------------------------------------------
+def port_free(port: int) -> bool:
+    s = socket.socket()
+    try:
+        s.bind(("127.0.0.1", port))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float = 9) -> dict:
+    """用 sing-box 起一个本地代理，走代理测 Google、YouTube、测速。"""
+    res = {
+        "ok_google": False, "ok_youtube": False, "google_ms": None, "youtube_ms": None,
+        "speed_mbps": None, "exit_ip": None, "err": "",
+    }
+    cfg = build_singbox_config(node, mixed_port)
+    cfg_path = os.path.join(tmpdir, f"cfg_{mixed_port}.json")
+    log_path = os.path.join(tmpdir, f"log_{mixed_port}.txt")
+    with open(cfg_path, "w", encoding="utf-8") as f:
+        json.dump(cfg, f)
+    lf = open(log_path, "w", encoding="utf-8")
+    proc = subprocess.Popen([sb, "run", "-c", cfg_path], stdout=lf, stderr=lf,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        # 等本机端口就绪
+        ready = False
+        for _ in range(50):
+            time.sleep(0.1)
+            try:
+                s = socket.create_connection(("127.0.0.1", mixed_port), timeout=0.25)
+                s.close()
+                ready = True
+                break
+            except OSError:
+                continue
+        if not ready:
+            res["err"] = "sing-box inbound not ready"
+            return res
+        prox = {"http": f"http://127.0.0.1:{mixed_port}", "https": f"http://127.0.0.1:{mixed_port}"}
+        verify = os.environ.get("SB_VERIFY_TLS", "0") == "1"
+        # Google
+        t0 = time.time()
+        try:
+            r = requests.get(GOOGLE_URL, proxies=prox, timeout=timeout, verify=verify)
+            res["google_ms"] = round((time.time() - t0) * 1000)
+            res["ok_google"] = r.status_code in (200, 204, 301, 302)
+        except Exception as e:
+            res["err"] += "g:" + type(e).__name__
+        # YouTube
+        if res["ok_google"]:
+            t0 = time.time()
+            try:
+                r = requests.get(YOUTUBE_URL, proxies=prox, timeout=timeout, verify=verify,
+                                 headers={"user-agent": UA}, allow_redirects=True)
+                res["youtube_ms"] = round((time.time() - t0) * 1000)
+                body = r.text[:3000].lower()
+                res["ok_youtube"] = r.status_code == 200 and ("youtube" in body or "yt" in body)
+            except Exception as e:
+                res["err"] += " y:" + type(e).__name__
+        # 出口 IP
+        if res["ok_youtube"]:
+            try:
+                r = requests.get("https://api.ipify.org?format=json", proxies=prox, timeout=timeout, verify=verify)
+                res["exit_ip"] = r.json().get("ip")
+            except Exception:
+                pass
+            # 测速（小图）
+            try:
+                t0 = time.time()
+                r = requests.get(SPEED_URL, proxies=prox, timeout=timeout + 3, verify=verify,
+                                 headers={"user-agent": UA})
+                dt = time.time() - t0
+                if dt > 0:
+                    res["speed_mbps"] = round(len(r.content) * 8 / dt / 1e6, 2)
+            except Exception:
+                pass
+    finally:
+        try:
+            proc.terminate()
+            proc.wait(timeout=2)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        lf.close()
+        try:
+            os.remove(cfg_path)
+            os.remove(log_path)
+        except OSError:
+            pass
+    return res
+
+
+def run_checks(sb: str, nodes: list[dict], limit: int, workers: int) -> list[dict]:
+    tmpdir = tempfile.mkdtemp(prefix="mf_sb_")
+    cand = nodes[:limit]
+    results: list[dict] = []
+    lock = threading.Lock()
+    port_slots = list(range(PORT_BASE, PORT_BASE + workers))
+    slot_q = list(port_slots)
+
+    def work(n):
+        with lock:
+            port = slot_q.pop() if slot_q else None
+        if port is None:
+            return None
+        try:
+            r = test_node(sb, n, port, tmpdir)
+        finally:
+            with lock:
+                slot_q.append(port)
+        rec = {**{k: n[k] for k in ("uri", "uid", "host", "port", "name", "security", "type", "sni", "flow")}, **r}
+        rec["usable"] = bool(r["ok_google"] and r["ok_youtube"])
+        return rec
+
+    t0 = time.time()
+    with cf.ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(work, n): n for n in cand}
+        done = 0
+        for fut in cf.as_completed(futs):
+            rec = fut.result()
+            done += 1
+            if rec:
+                results.append(rec)
+            print(f"[{done}/{len(cand)}] " + (f"{'OK ' if rec and rec['usable'] else '-- '} "
+                  f"{rec['host']}:{rec['port']} g={rec.get('google_ms')} y={rec.get('youtube_ms')} "
+                  f"spd={rec.get('speed_mbps')} {rec['security']}/{rec['type']}" if rec else "skip"), flush=True)
+    results.sort(key=lambda r: (0 if r["usable"] else 1,
+                                (r.get("youtube_ms") or 9e9) + (r.get("google_ms") or 9e9)))
+    print(f"检测完成：{len(results)} 个节点，{sum(1 for r in results if r['usable'])} 个 Google+YouTube 均可用，耗时 {time.time()-t0:.0f}s", flush=True)
+    return results
+
+
+# ----------------------------------------------------------------------------
+# 输出
+# ----------------------------------------------------------------------------
+def write_report(nodes: list[dict], results: list[dict], sources_ok: int, out: str):
+    usable = [r for r in results if r["usable"]]
+    data = {
+        "ok": True,
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "sources_ok": sources_ok,
+        "total_fetched": len(nodes),
+        "tested": len(results),
+        "usable": len(usable),
+        "nodes": results,
+        "usable_nodes": usable,
+        "links": [r["uri"] for r in usable],
+    }
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    print(f"已写出 {out}（usable={len(usable)}）")
+    return data
+
+
+def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json") -> str:
+    """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。"""
+    nodes = []
+    for n in data["nodes"]:
+        name = n.get("name", "")
+        try:
+            name = urllib.parse.unquote(name)
+        except Exception:
+            pass
+        nodes.append({
+            "host": n["host"], "port": n["port"], "name": name,
+            "security": n.get("security", ""), "type": n.get("type", ""),
+            "uri": n.get("uri", ""),
+            "ok_google": bool(n.get("ok_google")), "ok_youtube": bool(n.get("ok_youtube")),
+            "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
+            "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
+            "usable": bool(n.get("usable")),
+        })
+    web = {
+        "ok": True,
+        "generated_at": data["generated_at"],
+        "tested": data["tested"],
+        "usable": data["usable"],
+        "nodes": nodes,
+    }
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(web, f, ensure_ascii=False, separators=(",", ":"))
+    return path
+
+
+def report_to_worker(data: dict, url: str = "https://mf.share1223.loc.cc/api/singbox") -> bool:
+    try:
+        r = requests.post(url, json={
+            "generated_at": data["generated_at"],
+            "tested": data["tested"],
+            "usable": data["usable"],
+            "nodes": [
+                {"host": n["host"], "port": n["port"], "ok_google": n["ok_google"], "ok_youtube": n["ok_youtube"],
+                 "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
+                 "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip")}
+                for n in data["nodes"] if n["ok_google"] and n["ok_youtube"]
+            ],
+        }, timeout=30)
+        return r.ok
+    except Exception:
+        return False
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--singbox", default=DEFAULT_SINGBOX)
+    ap.add_argument("--limit", type=int, default=30)
+    ap.add_argument("--workers", type=int, default=WORKERS)
+    ap.add_argument("--out", default=r"D:/研究/mf-nodes/out.json")
+    ap.add_argument("--cache", default=None, help="复用上次抓到的节点列表 json（跳过抓源）")
+    ap.add_argument("--origin", default="worker", choices=["worker", "github"], help="候选池来源：worker=从 mf 站点 /api/scan 取（默认），github=直接抓公开源")
+    ap.add_argument("--no-report", action="store_true", help="不把结果回传给 mf.share1223.loc.cc")
+    ap.add_argument("--save-cache", action="store_true", help="把抓到的节点列表存到 out.cache.json 供下次 --cache 复用")
+    ap.add_argument("--web-out", default=r"D:/研究/mf-nodes/public/e2e.json", help="前端可直接 fetch 的端到端结果 JSON 路径")
+    args = ap.parse_args()
+
+    if not os.path.exists(args.singbox):
+        print(f"找不到 sing-box: {args.singbox}\n可先下载：https://github.com/SagerNet/sing-box/releases")
+        sys.exit(2)
+    print("1) 抓取公开订阅源 …")
+    nodes, nsrc, nok = load_nodes(args.cache, args.origin)
+    print(f"   源站 {nok}/{nsrc} 可用，去重后 {len(nodes)} 个 VLESS 节点")
+    if args.save_cache:
+        cp = os.path.splitext(args.out)[0] + ".cache.json"
+        json.dump({"nodes": nodes, "sources_ok": nok, "sources_total": nsrc}, open(cp, "w", encoding="utf-8"), ensure_ascii=False)
+        print(f"   已缓存节点列表到 {cp}（下次可加 --cache {cp} 复用）")
+    print(f"2) 用 sing-box 实测前 {min(args.limit, len(nodes))} 个候选（{args.workers} 并发）…")
+    results = run_checks(args.singbox, nodes, args.limit, args.workers)
+    print("3) 写出结果 …")
+    data = write_report(nodes, results, nok, args.out)
+    if args.web_out:
+        wp = write_web_data(data, args.web_out)
+        print(f"   前端端到端数据已写入 {wp}")
+    if not args.no_report and data["usable"]:
+        okp = report_to_worker(data)
+        print(f"4) 已回传结果到 mf.share1223.loc.cc：{'OK' if okp else '失败'}")
+    print("\n可用节点 TOP 10：")
+    for r in data["usable_nodes"][:10]:
+        print(f"  y={r['youtube_ms']}ms g={r['google_ms']}ms spd={r['speed_mbps']}Mbps  {r['security']}/{r['type']}  {r['name'][:34]}")
+
+
+if __name__ == "__main__":
+    main()

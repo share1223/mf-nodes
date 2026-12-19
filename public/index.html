@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLESS 节点筛选器 · 端到端实测</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{
+  --bg:#070b16; --bg-soft:#0c1326; --line:rgba(255,255,255,.08);
+  --card:rgba(255,255,255,.04); --card-hi:rgba(255,255,255,.065);
+  --fg:#e9edf6; --fg2:#9aa6bd; --fg3:#667089;
+  --acc:#4f8cff; --acc2:#7b5cff; --ok:#2fd48a; --warn:#ffb84d; --bad:#ff5d6c;
+  --r:16px; --shadow:0 24px 70px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--fg); min-height:100vh; letter-spacing:.2px; -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1200px 620px at 82% -12%, rgba(79,140,255,.20), transparent 62%),
+    radial-gradient(1000px 560px at 6% 108%, rgba(123,92,255,.16), transparent 62%),
+    var(--bg);
+}
+.wrap{max-width:1120px;margin:0 auto;padding:30px 22px 70px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(79,140,255,.35);flex:0 0 auto}
+.logo svg{width:21px;height:21px}
+.brand h1{font-size:18px;font-weight:650;margin:0;letter-spacing:.3px}
+.brand .sub{font-size:12px;color:var(--fg3);margin-top:2px}
+.spacer{flex:1}
+.chip{font-size:11.5px;color:var(--fg2);border:1px solid var(--line);padding:5px 11px;border-radius:999px;background:var(--card);white-space:nowrap}
+.chip b{color:var(--fg);font-weight:600}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative; overflow:hidden;
+  border:1px solid var(--line); border-radius:var(--r);
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+  box-shadow:var(--shadow); padding:26px 26px 24px;
+  display:flex; align-items:center; gap:22px; flex-wrap:wrap;
+}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(560px 180px at 12% 0%,rgba(79,140,255,.16),transparent);pointer-events:none}
+.hero:after{content:"";position:absolute;right:-60px;bottom:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(123,92,255,.18),transparent 70%);pointer-events:none}
+.hero-copy{flex:1;min-width:260px;position:relative}
+.hero-copy h2{margin:0 0 8px;font-size:19px;font-weight:650;letter-spacing:.2px}
+.hero-copy p{margin:0;color:var(--fg2);font-size:13.5px;line-height:1.75;max-width:640px}
+.hero-actions{display:flex;flex-direction:column;gap:10px;align-items:stretch;position:relative}
+.cta-row{display:flex;gap:10px}
+button{font-family:inherit;border:0;cursor:pointer;border-radius:12px;font-size:14px;font-weight:600;padding:13px 20px;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,box-shadow .2s,filter .2s,background .2s;white-space:nowrap}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.42;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 12px 30px rgba(79,140,255,.34)}
+.btn-primary:hover:not(:disabled){filter:brightness(1.08)}
+.btn-primary .spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.28);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
+.btn-primary.loading .spin{display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.btn-ghost{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.btn-ghost:hover:not(:disabled){background:var(--card-hi)}
+.btn-sm{padding:8px 13px;font-size:12.5px;border-radius:10px}
+.hero-note{font-size:12px;color:var(--fg3);line-height:1.6}
+.hero-note b{color:var(--fg2);font-weight:600}
+
+/* progress bar */
+.progress{height:3px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:14px;display:none}
+.progress.on{display:block}
+.progress i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:slide 1.15s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+.status{font-size:12.5px;color:var(--fg2);margin-top:10px;min-height:18px}
+.status b{color:var(--fg)}
+
+/* ---------- KPI strip ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;position:relative;overflow:hidden}
+.kpi .k{font-size:11px;color:var(--fg3);letter-spacing:.4px;margin-bottom:5px}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .u{font-size:11px;color:var(--fg3);margin-left:3px;font-weight:500}
+.kpi.ok .v{color:var(--ok)} .kpi.blue .v{color:var(--acc)} .kpi.warn .v{color:var(--warn)}
+.kpi .spark{font-size:11px;color:var(--fg3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;align-items:center;gap:10px;margin:24px 0 12px;flex-wrap:wrap}
+.toolbar h3{font-size:14px;margin:0;font-weight:600;letter-spacing:.3px}
+.toolbar .count{font-size:12px;color:var(--fg3)}
+.search{position:relative;flex:1;min-width:160px;max-width:280px}
+.search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--fg);font-size:12.5px;padding:8px 12px 8px 32px;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
+.search input:focus{border-color:rgba(79,140,255,.6);background:rgba(79,140,255,.07)}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--fg3)}
+
+/* ---------- list ---------- */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{
+  display:flex;align-items:center;gap:12px;
+  background:var(--card);border:1px solid var(--line);border-radius:13px;
+  padding:11px 14px;transition:border-color .18s,background .18s,transform .18s;
+  animation:rise .25s ease both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.row:hover{border-color:rgba(79,140,255,.42);background:var(--card-hi)}
+.row.sel{border-color:rgba(79,140,255,.75);background:rgba(79,140,255,.09)}
+.check{width:19px;height:19px;border-radius:6px;border:1.5px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;transition:all .15s;background:transparent}
+.row.sel .check{background:var(--acc);border-color:var(--acc)}
+.check svg{width:11px;height:11px;opacity:0;transition:opacity .15s}
+.row.sel .check svg{opacity:1}
+.row .ord{width:22px;text-align:right;font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums;flex:0 0 auto}
+.row .info{flex:1;min-width:0}
+.row .name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{font-size:11.5px;color:var(--fg3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcp{width:62px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg2);flex:0 0 auto}
+.copy{background:transparent;border:1px solid var(--line);color:var(--fg2);padding:6px 9px;border-radius:8px;font-size:11.5px;font-weight:500;cursor:pointer;flex:0 0 auto}
+.copy:hover{color:var(--fg);border-color:rgba(79,140,255,.5);background:rgba(79,140,255,.08)}
+.e2epill{font-size:11px;padding:3px 8px;border-radius:99px;color:#cfe0ff;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.34);white-space:nowrap;flex:0 0 auto}
+.e2e-detail{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--fg3);margin-top:3px;flex-wrap:wrap}
+.e2e-detail .g,.e2e-detail .y{color:var(--ok);font-variant-numeric:tabular-nums}
+.e2e-detail .sp{color:var(--acc)}
+.e2e-detail .ip{color:var(--fg3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.e2e-detail .sep{opacity:.4}
+
+/* empty / skeleton */
+.empty{text-align:center;padding:46px 20px;border:1px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.015)}
+.empty .ico{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,rgba(79,140,255,.2),rgba(123,92,255,.2));display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.empty .ico svg{width:21px;height:21px;color:#9fb9ff}
+.empty h4{margin:0 0 5px;font-size:14px;font-weight:600}
+.empty p{margin:0 auto;max-width:380px;font-size:12.5px;color:var(--fg3);line-height:1.7}
+.skel{height:58px;border-radius:13px;border:1px solid var(--line);position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.06),rgba(255,255,255,.03));background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ---------- floating export bar ---------- */
+.fab{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);
+  display:flex;align-items:center;gap:12px;
+  background:#131c33;border:1px solid rgba(79,140,255,.4);border-radius:16px;
+  padding:10px 12px 10px 16px;box-shadow:0 18px 50px rgba(0,0,0,.55);
+  opacity:0;pointer-events:none;transition:all .25s ease;z-index:8;
+}
+.fab.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.fab .n{font-size:12.5px;color:var(--fg2)}
+.fab .n b{color:var(--fg);font-size:15px;font-variant-numeric:tabular-nums}
+
+/* ---------- notes ---------- */
+.notes{margin-top:30px;color:var(--fg3);font-size:11.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:16px}
+.notes b{color:var(--fg2);font-weight:600}
+.notes ol{margin:4px 0 0;padding-left:18px}
+.notes li{margin-bottom:2px}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-20px);background:#141d36;border:1px solid var(--line);color:var(--fg);font-size:12.5px;padding:10px 16px;border-radius:11px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:all .22s;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .hero{padding:20px 18px}
+  .hero-actions{width:100%;flex-direction:row;align-items:center;flex-wrap:wrap}
+  .hero-note{width:100%}
+}
+@media (max-width:640px){
+  .wrap{padding:18px 13px 64px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .row{flex-wrap:wrap;gap:8px}
+  .row .info{flex-basis:calc(100% - 40px)}
+  .topbar .chip{display:none}
+  .fab{left:12px;right:12px;transform:translate(0,80px);bottom:14px}
+  .fab.show{transform:translate(0,0)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+      <div>
+        <h1>VLESS 节点筛选器</h1>
+        <div class="sub">GitHub 公开源 · sing-box 端到端实测 · 导出可用节点</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="chip">share1223.com</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <h2>只展示真实能用的节点</h2>
+      <p>每个节点都用 <b style="color:#cfe0ff">sing-box</b> 真实访问 Google / YouTube 验证，记录延迟、出口 IP 与测速；后台每 30 分钟自动重测。点「生成并导出」得到 vless:// 链接和 txt 订阅文件，直接导入客户端。</p>
+      <div class="progress" id="progress"><i></i></div>
+      <div class="status" id="status">正在加载端到端实测结果…</div>
+    </div>
+    <div class="hero-actions">
+      <div class="cta-row">
+        <button id="btnScan" class="btn-primary">
+          <span class="spin"></span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span>刷新结果</span>
+        </button>
+        <button id="btnExport" class="btn-ghost" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          <span>生成并导出</span>
+        </button>
+      </div>
+      <div class="hero-note">数据来源：<b>sing-box 端到端实测</b>，每 30 分钟自动更新。</div>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi"><div class="k">实测节点</div><div class="v" id="kTested">—</div><div class="spark" id="kTestedSub">本轮端到端检测</div></div>
+    <div class="kpi ok"><div class="k">端到端可用</div><div class="v" id="kE2E">—</div><div class="spark" id="kE2ESub">Google+YouTube 均通</div></div>
+    <div class="kpi blue"><div class="k">最快 YouTube</div><div class="v" id="kFast">—</div><div class="spark" id="kFastSub">端到端实测延迟</div></div>
+    <div class="kpi"><div class="k">平均延迟</div><div class="v" id="kAvg">—</div><div class="spark" id="kAvgSub">可用节点 YouTube</div></div>
+    <div class="kpi warn"><div class="k">平均测速</div><div class="v" id="kSpd">—</div><div class="spark" id="kSpdSub">可用节点下载</div></div>
+  </section>
+
+  <div class="toolbar">
+    <h3>端到端可用节点</h3>
+    <span class="count" id="listCount"></span>
+    <div class="spacer"></div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="搜索名称 / 地区 / IP…" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="list" id="list">
+    <div class="empty">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+      <h4>正在加载端到端结果</h4>
+      <p>后台每 30 分钟用 sing-box 实测一次，稍后会列出真实可访问 Google / YouTube 的节点。</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <b>说明</b>
+    <ol>
+      <li>节点来自 GitHub 公开订阅源，请勿用于登录网银/邮箱等重要账号。</li>
+      <li>每个节点均由 <b>sing-box</b> 真实访问 Google / YouTube 验证，显示延迟、出口 IP 与测速；后台每 30 分钟自动重测并更新本页。</li>
+      <li>生成的 vless:// 链接是完整配置，可整段复制导入客户端，或下载 txt 订阅文件。</li>
+    </ol>
+  </div>
+</div>
+
+<div class="fab" id="fab">
+  <span class="n">已选 <b id="selN">0</b> 个节点</span>
+  <button class="btn-primary btn-sm" id="fabExport">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+    导出 TXT
+  </button>
+  <button class="btn-ghost btn-sm" id="fabCopy">复制链接</button>
+  <button class="btn-ghost btn-sm" id="fabClear">清空</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const E2E_API = "/e2e.json";
+const state = { e2e: null, selected: new Set(), loading: false, q: "" };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtMs = ms => ms == null ? "—" : (ms >= 1000 ? (ms / 1000).toFixed(1) + "s" : ms + "ms");
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+}
+function setLoading(on) {
+  state.loading = on;
+  $("btnScan").disabled = on;
+  $("btnScan").classList.toggle("loading", on);
+  $("progress").classList.toggle("on", on);
+}
+
+function e2eTime(iso) {
+  if (!iso) return "";
+  const t = new Date(iso);
+  if (isNaN(t)) return "";
+  const diff = (Date.now() - t.getTime()) / 60000;
+  if (diff < 1) return "刚刚更新";
+  if (diff < 60) return Math.round(diff) + " 分钟前";
+  if (diff < 1440) return Math.round(diff / 60) + " 小时前";
+  return Math.round(diff / 1440) + " 天前";
+}
+
+function usableNodes() {
+  return ((state.e2e && state.e2e.nodes) || []).filter(n => n.usable);
+}
+
+function renderKPIs() {
+  const e2e = state.e2e;
+  if (!e2e) return;
+  const usable = usableNodes();
+  $("kTested").textContent = e2e.tested ?? "—";
+  $("kTestedSub").textContent = "更新于 " + e2eTime(e2e.generated_at);
+  $("kE2E").textContent = usable.length;
+  $("kE2ESub").textContent = "共实测 " + (e2e.tested || 0) + " 个";
+
+  const yts = usable.map(n => n.youtube_ms).filter(v => v != null).sort((a, b) => a - b);
+  const fastest = yts[0];
+  $("kFast").innerHTML = fastest != null ? fmtMs(fastest) : "—";
+  $("kFastSub").textContent = "端到端实测延迟";
+  const avg = yts.length ? Math.round(yts.reduce((a, b) => a + b, 0) / yts.length) : null;
+  $("kAvg").innerHTML = avg != null ? fmtMs(avg) : "—";
+  const spds = usable.map(n => n.speed_mbps).filter(v => v != null);
+  const avgSpd = spds.length ? (spds.reduce((a, b) => a + b, 0) / spds.length).toFixed(2) : null;
+  $("kSpd").innerHTML = avgSpd != null ? avgSpd + '<span class="u">Mb/s</span>' : "—";
+}
+
+function renderList() {
+  const box = $("list");
+  let nodes = usableNodes().map(n => ({
+    key: "e2e|" + n.host + ":" + n.port, uri: n.uri, name: n.name || n.host,
+    host: n.host, port: n.port, security: n.security, type: n.type, e2e: n,
+  }));
+  if (state.q) {
+    const q = state.q.toLowerCase();
+    nodes = nodes.filter(n => (n.name + " " + n.host + ":" + n.port).toLowerCase().includes(q));
+  }
+  nodes.sort((a, b) => (a.e2e.youtube_ms == null ? 9e9 : a.e2e.youtube_ms) - (b.e2e.youtube_ms == null ? 9e9 : b.e2e.youtube_ms));
+  $("listCount").textContent = "· " + nodes.length + " 个" + (state.e2e ? " · " + e2eTime(state.e2e.generated_at) : "");
+  if (!nodes.length) {
+    box.innerHTML = `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h4>暂无可用节点</h4><p>换个关键词，或等待下一轮自动重测。</p></div>`;
+    updateFab();
+    return;
+  }
+  const shown = nodes.slice(0, 100);
+  box.innerHTML = shown.map((n, i) => {
+    const sel = state.selected.has(n.key) ? " sel" : "";
+    const proto = (n.security || "none") + "/" + (n.type || "tcp");
+    const e = n.e2e;
+    const parts = [];
+    if (e.google_ms != null) parts.push(`<span class="g">G ${fmtMs(e.google_ms)}</span>`);
+    if (e.youtube_ms != null) parts.push(`<span class="y">YT ${fmtMs(e.youtube_ms)}</span>`);
+    if (e.speed_mbps != null) parts.push(`<span class="sp">${e.speed_mbps} Mb/s</span>`);
+    if (e.exit_ip) parts.push(`<span class="ip">${esc(e.exit_ip)}</span>`);
+    return `<div class="row${sel}" data-key="${esc(n.key)}">
+      <div class="check" role="checkbox" aria-checked="${!!sel}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <span class="ord">${i + 1}</span>
+      <div class="info">
+        <div class="name">${esc(n.name)}</div>
+        <div class="meta">${esc(proto)} · ${esc(n.host)}:${n.port}</div>
+        <div class="e2e-detail">${parts.join('<span class="sep">·</span>')}</div>
+      </div>
+      <span class="tcp">${e.youtube_ms != null ? fmtMs(e.youtube_ms) : "—"}</span>
+      <span class="e2epill">端到端可用</span>
+      <button class="copy" data-copy="${esc(n.key)}" title="复制 vless://">复制</button>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".row").forEach(el => {
+    el.addEventListener("click", (e) => {
+      if (e.target.closest(".copy")) return;
+      toggle(el.dataset.key);
+    });
+  });
+  box.querySelectorAll(".copy").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const n = usableNodes().find(x => ("e2e|" + x.host + ":" + x.port) === btn.dataset.copy);
+      if (!n || !n.uri) return;
+      try { await navigator.clipboard.writeText(n.uri); toast("已复制 vless:// 链接"); }
+      catch (_) { toast("复制失败，请手动复制"); }
+    });
+  });
+  updateFab();
+}
+
+function toggle(key) {
+  if (state.selected.has(key)) state.selected.delete(key); else state.selected.add(key);
+  renderList();
+}
+
+function updateFab() {
+  $("selN").textContent = state.selected.size;
+  $("fab").classList.toggle("show", state.selected.size > 0);
+  $("btnExport").disabled = usableNodes().length === 0;
+}
+
+function collectSelected() {
+  let nodes = Array.from(state.selected)
+    .map(k => usableNodes().find(n => ("e2e|" + n.host + ":" + n.port) === k))
+    .filter(Boolean);
+  const auto = nodes.length === 0;
+  if (auto) nodes = usableNodes().slice(0, 60);
+  return { nodes, auto };
+}
+
+async function loadE2E() {
+  if (state.loading) return;
+  setLoading(true);
+  $("status").innerHTML = "正在加载端到端实测结果…";
+  $("list").innerHTML = Array.from({ length: 5 }, () => '<div class="skel"></div>').join("");
+  try {
+    const res = await fetch(E2E_API + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("无法读取 e2e.json");
+    const data = await res.json();
+    if (!data.ok) throw new Error("端到端数据无效");
+    state.e2e = data;
+    state.selected = new Set();
+    renderKPIs();
+    renderList();
+    const n = usableNodes().length;
+    $("status").innerHTML = `<b>已载入</b>：${data.tested} 个节点中 ${n} 个可真实访问 Google + YouTube（${e2eTime(data.generated_at)}）。后台每 30 分钟自动重测。`;
+    toast("已载入 " + n + " 个端到端可用节点");
+  } catch (e) {
+    $("status").innerHTML = "<b>加载失败</b>：" + esc(e.message);
+    $("list").innerHTML = '<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 9v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></div><h4>加载失败</h4><p>请稍后刷新重试。</p></div>';
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function doExport() {
+  const { nodes } = collectSelected();
+  if (!nodes.length) { toast("没有可用节点可导出"); return; }
+  const text = nodes.map(n => n.uri).filter(Boolean).join("\n") + "\n";
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `vless-nodes-${stamp}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast("已导出 " + nodes.length + " 条 vless:// 到 txt");
+}
+
+$("btnScan").addEventListener("click", loadE2E);
+$("btnExport").addEventListener("click", doExport);
+$("fabExport").addEventListener("click", doExport);
+$("fabCopy").addEventListener("click", async () => {
+  const { nodes } = collectSelected();
+  if (!nodes.length) { toast("没有可用节点"); return; }
+  const text = nodes.map(n => n.uri).filter(Boolean).join("\n") + "\n";
+  try { await navigator.clipboard.writeText(text); toast("已复制 " + nodes.length + " 条 vless:// 链接"); }
+  catch (_) { toast("复制失败，请改用导出 TXT"); }
+});
+$("fabClear").addEventListener("click", () => { state.selected = new Set(); renderList(); });
+$("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
+
+loadE2E();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+name = "mf-nodes"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[vars]
+# 无需密钥；数据源为公开订阅链接
