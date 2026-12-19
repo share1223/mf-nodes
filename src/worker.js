@@ -408,6 +408,41 @@ async function dispatchRefresh(env) {
   return { ok: res.ok, status: res.status };
 }
 
+// ---------------------------------------------------------------------------
+// 中国方向参考延迟：由本机 scripts/cn_probe.py 从国内网络对节点 host:port 做 TCP 握手测速，
+// POST /api/cn-probe 存 KV；GET /e2e.json 时合并 cn_ms 字段（中国方向真实延迟）。
+// ---------------------------------------------------------------------------
+const CN_KV_KEY = "cn:latest";
+
+async function handleE2E(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  if (!res.ok) return res;
+  let data;
+  try { data = await res.clone().json(); } catch (e) { return res; }
+  let cn = null;
+  try {
+    if (env.CN_KV) {
+      const raw = await env.CN_KV.get(CN_KV_KEY);
+      if (raw) cn = JSON.parse(raw);
+    }
+  } catch (e) { cn = null; }
+  if (Array.isArray(data.nodes)) {
+    if (cn && cn.items) {
+      for (const n of data.nodes) {
+        const ms = cn.items[n.host + ":" + n.port];
+        n.cn_ms = (typeof ms === "number" && isFinite(ms)) ? ms : null;
+      }
+      data.cn_at = cn.at || null;
+    } else {
+      for (const n of data.nodes) if (n.cn_ms === undefined) n.cn_ms = null;
+    }
+  }
+  return new Response(JSON.stringify(data), {
+    status: 200,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  });
+}
+
 export default {
   async scheduled(event, env, ctx) {
     // 每 30 分钟由 Cloudflare Cron Trigger 调用
@@ -438,6 +473,27 @@ export default {
         const key = request.headers.get("x-cron-key") || "";
         if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
         return json(await dispatchRefresh(env));
+      }
+      if (url.pathname === "/e2e.json") return handleE2E(request, env);
+      if (url.pathname === "/api/cn-probe" && request.method === "POST") {
+        const key = request.headers.get("x-cron-key") || "";
+        if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
+        const body = await request.json().catch(() => null);
+        if (!body || !Array.isArray(body.items)) return json({ ok: false, error: "bad body" }, 400);
+        const items = {};
+        for (const it of body.items) {
+          if (it && it.host && it.port && typeof it.cn_ms === "number" && isFinite(it.cn_ms)) {
+            items[it.host + ":" + it.port] = Math.round(it.cn_ms);
+          }
+        }
+        const payload = { at: new Date().toISOString(), count: Object.keys(items).length, items };
+        if (env.CN_KV) await env.CN_KV.put(CN_KV_KEY, JSON.stringify(payload), { expirationTtl: 21600 });
+        return json({ ok: true, stored: payload.count, at: payload.at });
+      }
+      if (url.pathname === "/api/cn-probe") {
+        let cn = null;
+        try { if (env.CN_KV) cn = await env.CN_KV.get(CN_KV_KEY, { type: "json" }); } catch (e) {}
+        return json({ ok: true, cn: cn || null });
       }
       if (url.pathname === "/api/health") return json({ ok: true, name: "mf-nodes", time: new Date().toISOString() });
       if (url.pathname === "/api/speed") {

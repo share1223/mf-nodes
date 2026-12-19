@@ -13,3 +13,7 @@ not_found_handling = "single-page-application"
 
 [triggers]
 crons = ["*/30 * * * *"]
+
+[[kv_namespaces]]
+binding = "CN_KV"
+id = "c424994ddeac4bc7912bf17a316955f8"

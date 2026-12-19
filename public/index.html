@@ -128,6 +128,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .e2e-detail .g,.e2e-detail .y,.e2e-detail .t{color:var(--ok);font-variant-numeric:tabular-nums}
 .e2e-detail .sp{color:var(--acc);display:inline-flex;align-items:center;gap:5px}
 .e2e-detail .ip{color:var(--fg3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.e2e-detail .cn{color:#5fc6ff;font-variant-numeric:tabular-nums}
+.e2e-detail .cn.off{color:var(--fg3);opacity:.65}
 .e2e-detail .sep{opacity:.4}
 .spbar{display:inline-block;width:34px;height:4px;border-radius:99px;background:var(--line);overflow:hidden;vertical-align:middle}
 .spbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
@@ -310,6 +312,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       <option value="google">Google 延迟</option>
       <option value="youtube">YouTube 延迟</option>
       <option value="twitter">X 延迟</option>
+      <option value="cn">国内延迟</option>
     </select>
     <span class="fresh" id="freshBadge" title="本轮端到端实测时间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
     <div class="spacer"></div>
@@ -335,6 +338,13 @@ button:disabled{opacity:.42;cursor:not-allowed}
         <option value="lt1000">&lt; 1 秒</option>
         <option value="lt500">&lt; 500ms</option>
         <option value="gt1000">&gt; 1 秒</option>
+      </select>
+    </div>
+    <div class="fgroup">
+      <span class="fg-label">国内可达</span>
+      <select class="fsel" id="cnOnly">
+        <option value="">全部</option>
+        <option value="yes">仅国内可达</option>
       </select>
     </div>
     <div class="fgroup">
@@ -404,7 +414,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <script src="/qrcode.min.js"></script>
 <script>
 const E2E_API = "/e2e.json";
-const state = { e2e: null, selected: new Set(), loading: false, q: "", filters: { proto: new Set(), lat: "" }, sort: "default" };
+const state = { e2e: null, selected: new Set(), loading: false, q: "", filters: { proto: new Set(), lat: "", cnOnly: false }, sort: "default" };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -487,6 +497,8 @@ function renderList() {
   if (state.filters.proto.size) {
     nodes = nodes.filter(n => state.filters.proto.has(n.type || "tcp"));
   }
+  // 仅显示国内（本机）TCP 可达的节点
+  if (state.filters.cnOnly) nodes = nodes.filter(n => n.e2e && n.e2e.cn_ms != null);
   // 延迟筛选（Google）
   const lat = state.filters.lat;
   if (lat === "lt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) < 1000);
@@ -501,6 +513,7 @@ function renderList() {
     google:  (a, b) => gv(a, "google_ms") - gv(b, "google_ms") || (numOf(a) - numOf(b)),
     youtube: (a, b) => gv(a, "youtube_ms") - gv(b, "youtube_ms") || (numOf(a) - numOf(b)),
     twitter: (a, b) => gv(a, "twitter_ms") - gv(b, "twitter_ms") || (numOf(a) - numOf(b)),
+    cn:      (a, b) => ((a.e2e && a.e2e.cn_ms != null ? a.e2e.cn_ms : 9e9) - (b.e2e && b.e2e.cn_ms != null ? b.e2e.cn_ms : 9e9)) || (numOf(a) - numOf(b)),
   };
   nodes.sort(cmp[state.sort] || cmp.default);
   const maxSpd = Math.max(0.01, ...nodes.map(n => (n.e2e && n.e2e.speed_mbps) || 0));
@@ -514,7 +527,7 @@ function renderList() {
     badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ' + (stale ? "数据可能过期 · " : "实测 ") + e2eTime(state.e2e.generated_at);
   }
   if (!nodes.length) {
-    const active = !!state.q || state.filters.proto.size > 0 || !!state.filters.lat;
+    const active = !!state.q || state.filters.proto.size > 0 || !!state.filters.lat || state.filters.cnOnly;
     box.innerHTML = active
       ? `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h4>没有匹配的节点</h4><p>当前搜索或筛选没有结果。</p><button class="btn-ghost btn-sm clear-filters" style="margin-top:12px">清除搜索与筛选</button></div>`
       : `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div><h4>暂无可用节点</h4><p>本轮没有三平台全通的节点，后台每 30 分钟重测，稍后自动更新。</p></div>`;
@@ -522,6 +535,7 @@ function renderList() {
     if (cf) cf.addEventListener("click", () => {
       state.q = ""; $("q").value = "";
       state.filters.proto = new Set(); state.filters.lat = ""; $("latRange").value = "";
+      state.filters.cnOnly = false; $("cnOnly").value = "";
       renderFilters(); renderList();
     });
     updateFab();
@@ -536,6 +550,11 @@ function renderList() {
     if (e.google_ms != null) parts.push(`<span class="g">G ${fmtMs(e.google_ms)}</span>`);
     if (e.youtube_ms != null) parts.push(`<span class="y">YT ${fmtMs(e.youtube_ms)}</span>`);
     if (e.twitter_ms != null) parts.push(`<span class="t">X ${fmtMs(e.twitter_ms)}</span>`);
+    if (state.e2e && state.e2e.cn_at) {
+      parts.push(e.cn_ms != null
+        ? `<span class="cn">CN ${fmtMs(e.cn_ms)}</span>`
+        : `<span class="cn off">CN —</span>`);
+    }
     if (e.speed_mbps != null) {
       const pct = Math.max(4, Math.min(100, Math.round(e.speed_mbps / maxSpd * 100)));
       parts.push(`<span class="sp">${e.speed_mbps} Mb/s<span class="spbar"><i style="width:${pct}%"></i></span></span>`);
@@ -593,11 +612,24 @@ async function loadE2E(silent) {
     $("list").innerHTML = Array.from({ length: 6 }, () => '<div class="skel"><span class="sk-check"></span><span class="sk-ord"></span><span class="sk-body"><i></i><i></i></span></div>').join("");
   }
   try {
-    const res = await fetch(E2E_API + "?t=" + Date.now(), { cache: "no-store" });
+    const [res, cnRes] = await Promise.all([
+      fetch(E2E_API + "?t=" + Date.now(), { cache: "no-store" }),
+      fetch("/api/cn-probe?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+    ]);
     if (!res.ok) throw new Error("无法读取 e2e.json");
     const data = await res.json();
     if (!data.ok) throw new Error("端到端数据无效");
-    if (silent && state.e2e && state.e2e.generated_at === data.generated_at) return;
+    // 合并中国方向（本机）TCP 探测：cn_ms = 国内直连节点握手延迟；null = 国内不通
+    const cn = cnRes && cnRes.cn;
+    if (cn && cn.items) {
+      (data.nodes || []).forEach(n => {
+        const v = cn.items[n.host + ":" + n.port];
+        n.cn_ms = (typeof v === "number") ? v : null;
+      });
+      data.cn_at = cn.at || null;
+    }
+    if (silent && state.e2e && state.e2e.generated_at === data.generated_at
+        && (state.e2e.cn_at || "") === (data.cn_at || "")) return;
     const hadData = !!state.e2e;
     const prevSel = state.selected;
     state.e2e = data;
@@ -611,7 +643,9 @@ async function loadE2E(silent) {
       renderList();
     }
     const n = usableNodes().length;
-    $("status").innerHTML = `<b>已载入</b>：${data.tested} 个节点中 ${n} 个可真实访问 Google + YouTube + X（${e2eTime(data.generated_at)}）。后台每 30 分钟自动重测。`;
+    const cnHit = usableNodes().filter(x => x.cn_ms != null).length;
+    const cnText = data.cn_at ? `，其中国内直连可达 ${cnHit} 个` : "";
+    $("status").innerHTML = `<b>已载入</b>：${data.tested} 个节点中 ${n} 个可真实访问 Google + YouTube + X${cnText}（${e2eTime(data.generated_at)}）。后台每 30 分钟自动重测。`;
     if (!silent && hadData) toast("已载入 " + n + " 个端到端可用节点");
   } catch (e) {
     if (!silent) {
@@ -715,7 +749,8 @@ $("fmtClose2").addEventListener("click", closeFmt);
 $("fmtMask").addEventListener("click", (e) => { if (e.target === $("fmtMask")) closeFmt(); });
 $("filterBtn").addEventListener("click", () => $("filterPanel").classList.toggle("show"));
 $("latRange").addEventListener("change", (e) => { state.filters.lat = e.target.value; renderList(); });
-$("filterReset").addEventListener("click", () => { state.filters.proto = new Set(); state.filters.lat = ""; $("latRange").value = ""; renderFilters(); renderList(); });
+$("cnOnly").addEventListener("change", (e) => { state.filters.cnOnly = e.target.value === "yes"; renderList(); });
+$("filterReset").addEventListener("click", () => { state.filters.proto = new Set(); state.filters.lat = ""; $("latRange").value = ""; state.filters.cnOnly = false; $("cnOnly").value = ""; renderFilters(); renderList(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeFmt(); closeQR(); $("filterPanel").classList.remove("show"); } });
 $("fabCopy").addEventListener("click", async () => {
   const { nodes } = collectSelected();
