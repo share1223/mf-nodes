@@ -72,7 +72,17 @@ GOOGLE_URL = "https://www.google.com/generate_204"
 YOUTUBE_URL = "https://www.youtube.com/"
 # X/Twitter：直接测 x.com 网页（用户浏览器实际访问的域名），必须 200 且页面含 X/Twitter 特征才算通
 TWITTER_URL = "https://x.com/"
-SPEED_URL = "https://i.ytimg.com/vi/7wtfhZwyrcc/hqdefault.jpg"
+# 测速样本：连续下载多张 YouTube 缩略图（每张约 20KB），累计约 300KB 再算速度，
+# 避免单张小图几十毫秒测完、被瞬时抖动带偏；从首字节开始计时（不含握手/首包延迟）。
+SPEED_URLS = [
+    "https://i.ytimg.com/vi/%s/hqdefault.jpg" % v for v in (
+        "7wtfhZwyrcc", "dQw4w9WgXcQ", "9bZkp7q19f0", "kJQP7kiw5Fk", "JGwWNGJdvx8",
+        "OPf0YbXqDm0", "fJ9rUzIMcZQ", "hTWKbfoikeg", "CevxZvSJLk8", "YQHsXMglC9A",
+        "09R8_2nJtjg", "60ItHLz5WEA", "2Vv-BfVoq4g", "ktvTqknDobU", "e-ORhEE9VVg",
+    )
+]
+SPEED_TARGET = 300_000       # 目标下载量 300KB
+SPEED_MAX_SECONDS = 8.0      # 测速窗口上限，避免慢节点拖太久
 
 # 每节点测速时的本地混合代理端口（多 worker 并行时用不同端口）
 PORT_BASE = 19100
@@ -396,14 +406,39 @@ def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float 
                 res["exit_ip"] = r.json().get("ip")
             except Exception:
                 pass
-            # 测速（小图）
+            # 测速：流式连续下载约 300KB（多张缩略图），从首字节起计时，最多 8 秒窗口
             try:
-                t0 = time.time()
-                r = requests.get(SPEED_URL, proxies=prox, timeout=timeout + 3, verify=verify,
-                                 headers={"user-agent": UA})
-                dt = time.time() - t0
-                if dt > 0:
-                    res["speed_mbps"] = round(len(r.content) * 8 / dt / 1e6, 2)
+                t_first = None
+                deadline = None
+                total = 0
+                for su in SPEED_URLS:
+                    if deadline is not None and time.time() >= deadline:
+                        break
+                    try:
+                        r = requests.get(su, proxies=prox, timeout=timeout + 3, verify=verify,
+                                         headers={"user-agent": UA}, stream=True)
+                        if r.status_code != 200:
+                            r.close()
+                            continue
+                        for chunk in r.iter_content(16384):
+                            if not chunk:
+                                continue
+                            now = time.time()
+                            if t_first is None:
+                                t_first = now
+                                deadline = now + SPEED_MAX_SECONDS
+                            total += len(chunk)
+                            if total >= SPEED_TARGET or now >= deadline:
+                                break
+                        r.close()
+                    except Exception:
+                        break
+                    if total >= SPEED_TARGET or (deadline is not None and time.time() >= deadline):
+                        break
+                if t_first and total >= 50_000:
+                    dt = time.time() - t_first
+                    if dt > 0:
+                        res["speed_mbps"] = round(total * 8 / dt / 1e6, 2)
             except Exception:
                 pass
     finally:
