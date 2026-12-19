@@ -35,11 +35,21 @@ import requests
 # ----------------------------------------------------------------------------
 # 配置
 # ----------------------------------------------------------------------------
+# 本地实测早期用过的 14 个公开源（D:/研究/vless_test/fetch_nodes.py）
 SOURCES = [
+    "https://raw.githubusercontent.com/WLget/V2Ray_configs_64/refs/heads/master/ConfigSub_list.txt",
+    "https://raw.githubusercontent.com/WLget/V2Ray_configs_64/master/content.txt",
     "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
-    "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/refs/heads/main/output/v2ray-base64.txt",
+    "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64-stable.txt",
+    "https://raw.githubusercontent.com/free-nodes/v2rayfree/main/sub/v2ray.txt",
     "https://vlessnode.github.io/uploads/2026/12/0-20261212.txt",
     "https://vlessnode.github.io/uploads/2026/12/1-20261212.txt",
+    "https://vlessnode.github.io/uploads/2026/12/2-20261212.txt",
+    "https://vlessnode.github.io/uploads/2026/12/3-20261212.txt",
+    "https://vlessnode.github.io/uploads/2026/12/4-20261212.txt",
+    "https://raw.githubusercontent.com/nodesradar/nodesradar-en/main/output/v2ray-base64.txt",
+    "https://raw.githubusercontent.com/VPNLK-online/VPNLK.online/main/configs/vless-sub.txt",
+    "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/main/vless.txt",
     "https://www.xrayvip.com/free.txt",
 ]
 
