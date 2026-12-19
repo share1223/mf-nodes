@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>VLESS 节点筛选器 · 端到端实测</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
@@ -24,6 +29,15 @@
   --acc-soft:rgba(58,116,240,.12); --acc-soft2:rgba(58,116,240,.06);
   --acc-soft3:rgba(58,116,240,.22); --acc-soft4:rgba(58,116,240,.10);
 }
+[data-theme="light"] body{
+  background:
+    radial-gradient(1200px 620px at 82% -12%, rgba(58,116,240,.13), transparent 62%),
+    radial-gradient(1000px 560px at 6% 108%, rgba(107,78,224,.10), transparent 62%),
+    var(--bg);
+}
+[data-theme="light"] .hero:before{background:radial-gradient(560px 180px at 12% 0%,rgba(58,116,240,.08),transparent)}
+[data-theme="light"] .hero:after{background:radial-gradient(circle,rgba(107,78,224,.09),transparent 70%)}
+[data-theme="light"] .hero{background:linear-gradient(180deg,rgba(0,0,0,.03),rgba(0,0,0,.01))}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;padding:0}
@@ -47,6 +61,11 @@ body{
 .spacer{flex:1}
 .chip{font-size:11.5px;color:var(--fg2);border:1px solid var(--line);padding:5px 11px;border-radius:999px;background:var(--card);white-space:nowrap}
 .chip b{color:var(--fg);font-weight:600}
+.theme-toggle{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--fg2);border-radius:10px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.theme-toggle:hover{color:var(--acc);border-color:var(--acc)}
+.theme-toggle svg{width:17px;height:17px}
+[data-theme="light"] .icon-moon{display:none}
+[data-theme="dark"] .icon-sun{display:none}
 
 /* ---------- hero ---------- */
 .hero{
@@ -68,7 +87,7 @@ button:active{transform:translateY(1px)}
 button:disabled{opacity:.42;cursor:not-allowed}
 .btn-primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 12px 30px rgba(79,140,255,.34)}
 .btn-primary:hover:not(:disabled){filter:brightness(1.08)}
-.btn-primary .spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.28);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
+.btn-primary .spin{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--fg);border-radius:50%;animation:sp .7s linear infinite;display:none}
 .btn-primary.loading .spin{display:inline-block}
 @keyframes sp{to{transform:rotate(360deg)}}
 .btn-ghost{background:var(--card);color:var(--fg);border:1px solid var(--line)}
@@ -78,7 +97,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .hero-note b{color:var(--fg2);font-weight:600}
 
 /* progress bar */
-.progress{height:3px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:14px;display:none}
+.progress{height:3px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:14px;display:none}
 .progress.on{display:block}
 .progress i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:slide 1.15s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
@@ -102,7 +121,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .sort-hint svg{width:12px;height:12px;flex:0 0 auto}
 .search{position:relative;flex:1;min-width:160px;max-width:280px}
 .search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--fg);font-size:12.5px;padding:8px 12px 8px 32px;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
-.search input:focus{border-color:rgba(79,140,255,.6);background:rgba(79,140,255,.07)}
+.search input:focus{border-color:var(--acc);background:var(--acc-soft2)}
 .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--fg3)}
 
 /* ---------- list ---------- */
@@ -115,8 +134,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 }
 @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .row:hover{border-color:rgba(79,140,255,.42);background:var(--card-hi)}
-.row.sel{border-color:rgba(79,140,255,.75);background:rgba(79,140,255,.09)}
-.check{width:19px;height:19px;border-radius:6px;border:1.5px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;transition:all .15s;background:transparent}
+.row.sel{border-color:var(--acc-soft3);background:var(--acc-soft2)}
+.check{width:19px;height:19px;border-radius:6px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;transition:all .15s;background:transparent}
 .row.sel .check{background:var(--acc);border-color:var(--acc)}
 .check svg{width:11px;height:11px;opacity:0;transition:opacity .15s}
 .row.sel .check svg{opacity:1}
@@ -127,36 +146,36 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .tcp{width:62px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg2);flex:0 0 auto}
 .copy{background:transparent;border:1px solid var(--line);color:var(--fg2);padding:6px 9px;border-radius:8px;font-size:11.5px;font-weight:500;cursor:pointer;flex:0 0 auto}
 .copy:hover{color:var(--fg);border-color:rgba(79,140,255,.5);background:rgba(79,140,255,.08)}
-.e2epill{font-size:11px;padding:3px 8px;border-radius:99px;color:#cfe0ff;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.34);white-space:nowrap;flex:0 0 auto}
+.e2epill{font-size:11px;padding:3px 8px;border-radius:99px;color:var(--acc);background:var(--acc-soft4);border:1px solid var(--acc-soft3);white-space:nowrap;flex:0 0 auto}
 .e2e-detail{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--fg3);margin-top:3px;flex-wrap:wrap}
 .e2e-detail .g,.e2e-detail .y,.e2e-detail .t{color:var(--ok);font-variant-numeric:tabular-nums}
 .e2e-detail .sp{color:var(--acc);display:inline-flex;align-items:center;gap:5px}
 .e2e-detail .ip{color:var(--fg3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .e2e-detail .sep{opacity:.4}
-.spbar{display:inline-block;width:34px;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;vertical-align:middle}
+.spbar{display:inline-block;width:34px;height:4px;border-radius:99px;background:var(--line);overflow:hidden;vertical-align:middle}
 .spbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 
 /* empty / skeleton */
 .empty{text-align:center;padding:46px 20px;border:1px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.015)}
 .empty .ico{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,rgba(79,140,255,.2),rgba(123,92,255,.2));display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
-.empty .ico svg{width:21px;height:21px;color:#9fb9ff}
+.empty .ico svg{width:21px;height:21px;color:var(--acc)}
 .empty h4{margin:0 0 5px;font-size:14px;font-weight:600}
 .empty p{margin:0 auto;max-width:380px;font-size:12.5px;color:var(--fg3);line-height:1.7}
 .skel{height:58px;border-radius:13px;border:1px solid var(--line);position:relative;overflow:hidden;background:var(--card);display:flex;align-items:center;gap:12px;padding:11px 14px}
 .skel:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.05),transparent);background-size:200% 100%;animation:sk 1.2s linear infinite;pointer-events:none}
-.sk-check{width:19px;height:19px;border-radius:6px;background:rgba(255,255,255,.07);flex:0 0 auto}
-.sk-ord{width:18px;height:10px;border-radius:4px;background:rgba(255,255,255,.05);flex:0 0 auto}
+.sk-check{width:19px;height:19px;border-radius:6px;background:var(--line);flex:0 0 auto}
+.sk-ord{width:18px;height:10px;border-radius:4px;background:var(--line);flex:0 0 auto}
 .sk-body{flex:1;display:flex;flex-direction:column;gap:7px}
-.sk-body i{height:9px;border-radius:5px;background:rgba(255,255,255,.07);display:block}
+.sk-body i{height:9px;border-radius:5px;background:var(--line);display:block}
 .sk-body i:first-child{width:32%}
-.sk-body i:last-child{width:58%;background:rgba(255,255,255,.045)}
+.sk-body i:last-child{width:58%;background:var(--card)}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 /* ---------- floating export bar ---------- */
 .fab{
   position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);
   display:flex;align-items:center;gap:12px;
-  background:#131c33;border:1px solid rgba(79,140,255,.4);border-radius:16px;
+  background:var(--bg-soft);border:1px solid var(--acc-soft3);border-radius:16px;
   padding:10px 12px 10px 16px;box-shadow:0 18px 50px rgba(0,0,0,.55);
   opacity:0;pointer-events:none;transition:all .25s ease;z-index:8;
 }
@@ -167,22 +186,38 @@ button:disabled{opacity:.42;cursor:not-allowed}
 /* ---------- QR modal ---------- */
 .mask{position:fixed;inset:0;background:rgba(4,8,20,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
 .mask.show{display:flex}
-.qrbox{width:min(440px,100%);background:#131c33;border:1px solid rgba(79,140,255,.35);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:22px;animation:qrin .22s ease}
+.qrbox{width:min(440px,100%);background:var(--bg-soft);border:1px solid var(--acc-soft3);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);padding:22px;animation:qrin .22s ease}
 @keyframes qrin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 .qrhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .qrhead h3{font-size:16px;font-weight:650;margin:0}
-.qrx{width:30px;height:30px;padding:0;border:1px solid var(--line);background:#0f1730;color:var(--fg2);border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.qrx{width:30px;height:30px;padding:0;border:1px solid var(--line);background:var(--bg-soft);color:var(--fg2);border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .qrx svg{display:block;pointer-events:none}
 .qrx:hover{color:var(--fg);border-color:rgba(79,140,255,.5)}
 .qrtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;max-height:74px;overflow:auto}
-.qrtab{font-size:11.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#0f1730;color:var(--fg2);cursor:pointer;white-space:nowrap}
-.qrtab.on{background:rgba(79,140,255,.18);border-color:rgba(79,140,255,.55);color:#cfe0ff}
+.qrtab{font-size:11.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-soft);color:var(--fg2);cursor:pointer;white-space:nowrap}
+.qrtab.on{background:var(--acc-soft);border-color:var(--acc-soft3);color:var(--acc)}
 .qrstage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;background:#fff;border-radius:14px}
 .qrstage .qrimg{width:220px;height:220px;image-rendering:pixelated}
 .qrstage .qrlabel{font-size:13px;font-weight:650;color:#0f1730}
 .qrstage .qrsub{font-size:11px;color:#55627a;text-align:center;word-break:break-all;max-width:300px;line-height:1.5}
 .qrfoot{display:flex;gap:10px;margin-top:16px}
 .qrfoot button{flex:1}
+
+/* ---------- export format modal ---------- */
+.fmtmask{position:fixed;inset:0;background:rgba(4,8,20,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+.fmtmask.show{display:flex}
+.fmtbox{width:min(420px,100%);background:var(--bg-soft);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);padding:24px;animation:qrin .22s ease}
+.fmthead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.fmthead h3{font-size:16px;font-weight:650;margin:0}
+.fmtopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.fmtopt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:pointer;transition:all .15s;text-align:left}
+.fmtopt:hover{border-color:var(--acc);background:var(--acc-soft2)}
+.fmtopt .fn{font-size:14px;font-weight:600;color:var(--fg)}
+.fmtopt .fd{font-size:11px;color:var(--fg3);margin-top:2px}
+.fmtopt .fi{margin-left:auto;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.fmtopt.on{border-color:var(--acc);background:var(--acc-soft2)}
+.fmtopt.on .fi{background:var(--acc);border-color:var(--acc)}
+.fmtfoot{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
 
 /* ---------- notes ---------- */
 .notes{margin-top:30px;color:var(--fg3);font-size:11.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:16px}
@@ -243,6 +278,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
       </div>
     </div>
     <div class="spacer"></div>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换主题" title="切换深浅模式">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
     <div class="chip">share1223.com</div>
   </header>
 
@@ -308,7 +347,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <span class="n">已选 <b id="selN">0</b> 个节点</span>
   <button class="btn-primary btn-sm" id="fabExport">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
-    导出 TXT
+    导出 <span id="fabFmt">txt</span>
   </button>
   <button class="btn-ghost btn-sm" id="fabCopy">复制链接</button>
   <button class="btn-ghost btn-sm" id="fabQR">
@@ -335,6 +374,14 @@ button:disabled{opacity:.42;cursor:not-allowed}
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="fmtmask" id="fmtMask">
+  <div class="fmtbox">
+    <div class="fmthead"><h3>选择导出格式</h3><button class="qrx" id="fmtClose" aria-label="关闭"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="fmtopts" id="fmtopts"></div>
+    <div class="fmtfoot"><button class="btn-ghost btn-sm" id="fmtClose2">取消</button></div>
+  </div>
+</div>
 
 <script src="/qrcode.min.js"></script>
 <script>
@@ -509,23 +556,95 @@ async function loadE2E() {
   }
 }
 
-async function doExport() {
+/* ---------- 订阅导出：四种标准格式 ---------- */
+const FMTS = [
+  { id: "txt",  name: "txt",  desc: "纯 vless:// 链接，一行一条", ext: "txt" },
+  { id: "raw", name: "raw", desc: "原始订阅文本，客户端直连", ext: "txt" },
+  { id: "json",name: "json",desc: "通用 JSON，含链接与元数据", ext: "json" },
+  { id: "clash",name: "Clash",desc: "Clash / Mihomo YAML 配置", ext: "yaml" },
+];
+let exportFmt = "txt";
+
+function parseUri(uri) {
+  const m = String(uri).match(/^vless:\/\/([^@]+)@([^:/?#]+):(\d+)\??([^#]*)(?:#(.*))?$/);
+  if (!m) return null;
+  const q = {};
+  (m[4] || "").split("&").forEach(kv => { const i = kv.indexOf("="); if (i >= 0) q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+  return { uuid: m[1], host: m[2], port: m[3], q, name: m[5] ? decodeURIComponent(m[5]) : m[2] };
+}
+
+function buildExport(nodes, fmt) {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+  if (fmt === "json") {
+    return JSON.stringify({ version: "1", generated_at: new Date().toISOString(), count: nodes.length,
+      nodes: nodes.map(n => ({ name: n.name, uri: n.uri })) }, null, 2);
+  }
+  if (fmt === "clash") {
+    const lines = ["# Clash / Mihomo 配置 · 生成于 " + new Date().toISOString()];
+    nodes.forEach(n => {
+      const p = parseUri(n.uri);
+      if (!p) return;
+      lines.push("  - name: '" + (n.name || p.name).replace(/'/g, "''") + "'");
+      lines.push("    type: vless");
+      lines.push("    server: " + p.host);
+      lines.push("    port: " + p.port);
+      lines.push("    uuid: " + p.uuid);
+      if (p.q.flow) lines.push("    flow: " + p.q.flow);
+      if (p.q.security === "reality" || p.q.security === "tls") {
+        lines.push("    tls: true");
+        if (p.q.sni) lines.push("    servername: " + p.q.sni);
+        if (p.q.fp) lines.push("    client-fingerprint: " + p.q.fp);
+      }
+      if (p.q.type) lines.push("    network: " + p.q.type);
+      if (p.q.type === "ws" && p.q.path) lines.push("    path: " + p.q.path);
+      if (p.q.type === "ws" && p.q.host) lines.push("    host: " + p.q.host);
+    });
+    return lines.join("\n");
+  }
+  // txt / raw
+  return nodes.map(n => n.uri).filter(Boolean).join("\n") + "\n";
+}
+
+function openFmt() {
   const { nodes } = collectSelected();
   if (!nodes.length) { toast("没有可用节点可导出","err"); return; }
-  const text = nodes.map(n => n.uri).filter(Boolean).join("\n") + "\n";
+  $("fabFmt").textContent = FMTS.find(x => x.id === exportFmt).name.toLowerCase();
+  const box = $("fmtopts");
+  box.innerHTML = FMTS.map(f => `<div class="fmtopt${f.id === exportFmt ? " on" : ""}" data-fmt="${f.id}">
+    <div><div class="fn">${f.name}</div><div class="fd">${f.desc}</div></div>
+    <div class="fi">${f.id === exportFmt ? '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ""}</div>
+  </div>`).join("");
+  box.querySelectorAll(".fmtopt").forEach(el => el.addEventListener("click", () => {
+    exportFmt = el.dataset.fmt;
+    $("fabFmt").textContent = FMTS.find(x => x.id === exportFmt).name.toLowerCase();
+    box.querySelectorAll(".fmtopt").forEach(x => x.classList.toggle("on", x === el));
+  }));
+  $("fmtMask").classList.add("show");
+}
+function closeFmt() { $("fmtMask").classList.remove("show"); }
+function doExportFmt() {
+  const { nodes } = collectSelected();
+  if (!nodes.length) { toast("没有可用节点可导出","err"); return; }
+  const text = buildExport(nodes, exportFmt);
+  const f = FMTS.find(x => x.id === exportFmt);
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `vless-nodes-${stamp}.txt`;
+  a.download = `vless-nodes-${stamp}.${f.ext}`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  toast("已导出 " + nodes.length + " 条 vless:// 到 txt");
+  toast("已导出 " + nodes.length + " 条节点 · " + f.name);
+  closeFmt();
 }
 
 $("btnScan").addEventListener("click", loadE2E);
-$("btnExport").addEventListener("click", doExport);
-$("fabExport").addEventListener("click", doExport);
+$("btnExport").addEventListener("click", openFmt);
+$("fabExport").addEventListener("click", openFmt);
+$("fmtClose").addEventListener("click", closeFmt);
+$("fmtClose2").addEventListener("click", closeFmt);
+$("fmtMask").addEventListener("click", (e) => { if (e.target === $("fmtMask")) closeFmt(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeFmt(); closeQR(); } });
 $("fabCopy").addEventListener("click", async () => {
   const { nodes } = collectSelected();
   if (!nodes.length) { toast("没有可用节点","err"); return; }
@@ -535,6 +654,21 @@ $("fabCopy").addEventListener("click", async () => {
 });
 $("fabClear").addEventListener("click", () => { state.selected = new Set(); renderList(); });
 $("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
+
+/* ---------- 主题 ---------- */
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("theme", t);
+}
+$("themeToggle").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(cur === "dark" ? "light" : "dark");
+});
+(function initTheme() {
+  let saved = localStorage.getItem("theme");
+  if (!saved) saved = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  applyTheme(saved);
+})();
 
 /* ---------- QR: 扫码导入节点 ---------- */
 const qrState = { nodes: [], idx: 0 };

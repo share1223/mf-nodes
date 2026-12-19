@@ -1,0 +1,14 @@
+{
+  "name": "VLESS 节点筛选器",
+  "short_name": "节点筛选器",
+  "description": "sing-box 端到端实测的 VLESS 可用节点列表，每 30 分钟自动重测",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
