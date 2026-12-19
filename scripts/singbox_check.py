@@ -700,7 +700,7 @@ def normalize_client_uri(uri: str, label: str) -> str:
 GLOBALPING_API = "https://api.globalping.io/v1/measurements"
 
 
-def globalping_cn_probe(nodes: list[dict], per_node: int = 2, workers: int = 8,
+def globalping_cn_probe(nodes: list[dict], per_node: int = 1, workers: int = 8,
                         timeout: float = 30) -> dict:
     """线上「国内方向」检测：用 Globalping 的中国大陆 probe 对节点 host 做 ICMP ping。
 
@@ -775,6 +775,39 @@ def globalping_cn_probe(nodes: list[dict], per_node: int = 2, workers: int = 8,
     if errs:
         print("   Globalping 未得结果原因统计：", errs, flush=True)
     return out
+
+
+def load_cn_history_cache(max_commits: int = 15) -> dict:
+    """收集 host:port -> cn_ms 作为 Globalping 失败兜底：当前 data/e2e.json + 近期 git 历史版本。"""
+    cache = {}
+    repo_dir = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    def feed(d):
+        try:
+            for n in (d.get("nodes") or []):
+                v = n.get("cn_ms")
+                if isinstance(v, (int, float)) and v == v:
+                    cache.setdefault(f'{n.get("host")}:{n.get("port")}', v)
+        except Exception:
+            pass
+    try:
+        with open(os.path.join(repo_dir, "data", "e2e.json"), encoding="utf-8") as f:
+            feed(json.load(f))
+    except Exception:
+        pass
+    try:
+        import subprocess as _sp
+        out = _sp.run(["git", "-C", repo_dir, "log", "-n", str(max_commits), "--format=%H", "--", "data/e2e.json"],
+                      capture_output=True, text=True, timeout=25)
+        for sha in [x.strip() for x in out.stdout.splitlines() if x.strip()]:
+            r = _sp.run(["git", "-C", repo_dir, "show", f"{sha}:data/e2e.json"], capture_output=True, text=True, timeout=25)
+            if r.returncode == 0 and r.stdout.strip():
+                try:
+                    feed(json.loads(r.stdout))
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return cache
 
 
 def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") -> str:
@@ -933,6 +966,20 @@ def main():
             print(f"3.5) 中国方向检测（Globalping 大陆 probe ICMP ping，{len(usable_res)} 个可用节点）…", flush=True)
             t_cn = time.time()
             cn = globalping_cn_probe(usable_res)
+            if not cn:
+                print("   Globalping 无结果（限流/网络），15 秒后重试一次 …", flush=True)
+                time.sleep(15)
+                cn = globalping_cn_probe(usable_res)
+            if len(cn) < max(1, int(len(usable_res) * 0.5)):
+                hist = load_cn_history_cache()
+                added = 0
+                for r in usable_res:
+                    k = f'{r["host"]}:{r["port"]}'
+                    if k not in cn and k in hist:
+                        cn[k] = hist[k]
+                        added += 1
+                if added:
+                    print(f"   Globalping 结果偏少（{len(cn)-added}），从历史缓存沿用国内延迟 {added} 个", flush=True)
             for r in usable_res:
                 r["cn_ms"] = cn.get(f'{r["host"]}:{r["port"]}')
             data["cn_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())

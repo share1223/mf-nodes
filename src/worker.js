@@ -440,7 +440,11 @@ async function handleNodes(request, env) {
     }
   }
   // 服务端最终口径：三平台全通 + 有国内延迟 + 有速度 才展示
-  const usable = rawNodes.filter(n => n && n.usable && isNum(n.cn_ms) && isNum(n.speed_mbps));
+  let usable = rawNodes.filter(n => n && n.usable && isNum(n.cn_ms) && isNum(n.speed_mbps));
+  if (!usable.length) {
+    // 极端兜底：国内延迟探测整体失败（所有 cn_ms 为空）时，先展示三平台全通+有速度的节点，避免页面空白
+    usable = rawNodes.filter(n => n && n.ok_google && n.ok_youtube && n.ok_twitter && isNum(n.speed_mbps));
+  }
   // 按国内延迟升序（最低第一）；同延迟新节点优先、再速度降序
   usable.sort((a, b) => (a.cn_ms - b.cn_ms)
     || ((!!a.is_new === !!b.is_new) ? 0 : (a.is_new ? -1 : 1))
@@ -576,18 +580,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     try {
-      // ---- 鉴权闸门：/api/* 默认要求已登录（或 x-cron-key == GITHUB_PAT） ----
-      if (url.pathname === "/api/login" && request.method === "POST") return await handleLogin(request, env);
-      if (url.pathname === "/api/logout" && request.method === "POST") return handleLogout();
-      if (url.pathname === "/api/me") return json({ ok: true, authed: await verifySession(request, env) });
-      const publicApi = ["/api/health", "/api/dispatch", "/api/cn-probe"];
-      if (url.pathname.startsWith("/api/") && !publicApi.includes(url.pathname)) {
-        const cronKey = request.headers.get("x-cron-key") || "";
-        const isCron = !!(env.GITHUB_PAT && cronKey === env.GITHUB_PAT);
-        if (!isCron && !(await verifySession(request, env))) {
-          return json({ ok: false, error: "unauthorized", need_login: true }, 401);
-        }
-      }
+      // 访问口令已停用（用户要求 2026-12-19）：/api/* 公开；/api/dispatch 与 /api/cn-probe 仍各自校验 x-cron-key
       if (url.pathname === "/api/scan") return json(await scan());
       if (url.pathname === "/api/singbox" && request.method === "POST") {
         try {
