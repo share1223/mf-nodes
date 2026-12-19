@@ -142,6 +142,25 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .fab .n{font-size:12.5px;color:var(--fg2)}
 .fab .n b{color:var(--fg);font-size:15px;font-variant-numeric:tabular-nums}
 
+/* ---------- QR modal ---------- */
+.mask{position:fixed;inset:0;background:rgba(4,8,20,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+.mask.show{display:flex}
+.qrbox{width:min(440px,100%);background:#131c33;border:1px solid rgba(79,140,255,.35);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.6);padding:22px;animation:qrin .22s ease}
+@keyframes qrin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.qrhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.qrhead h3{font-size:16px;font-weight:650;margin:0}
+.qrx{width:30px;height:30px;border:1px solid var(--line);background:#0f1730;color:var(--fg2);border-radius:9px;cursor:pointer;font-size:18px;line-height:1;display:grid;place-items:center}
+.qrx:hover{color:var(--fg);border-color:rgba(79,140,255,.5)}
+.qrtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;max-height:74px;overflow:auto}
+.qrtab{font-size:11.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#0f1730;color:var(--fg2);cursor:pointer;white-space:nowrap}
+.qrtab.on{background:rgba(79,140,255,.18);border-color:rgba(79,140,255,.55);color:#cfe0ff}
+.qrstage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;background:#fff;border-radius:14px}
+.qrstage .qrimg{width:220px;height:220px;image-rendering:pixelated}
+.qrstage .qrlabel{font-size:13px;font-weight:650;color:#0f1730}
+.qrstage .qrsub{font-size:11px;color:#55627a;text-align:center;word-break:break-all;max-width:300px;line-height:1.5}
+.qrfoot{display:flex;gap:10px;margin-top:16px}
+.qrfoot button{flex:1}
+
 /* ---------- notes ---------- */
 .notes{margin-top:30px;color:var(--fg3);font-size:11.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:16px}
 .notes b{color:var(--fg2);font-weight:600}
@@ -237,7 +256,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <ol>
       <li>节点来自 GitHub 公开订阅源，请勿用于登录网银/邮箱等重要账号。</li>
       <li>每个节点均由 <b>sing-box</b> 真实访问 Google / YouTube 验证，显示延迟、出口 IP 与测速；后台每 30 分钟自动重测并更新本页。</li>
-      <li>生成的 vless:// 链接是完整配置，可整段复制导入客户端，或下载 txt 订阅文件。</li>
+      <li>生成的 vless:// 链接是完整配置：可整段复制导入客户端、下载 txt 订阅文件，或点「生成二维码」直接扫码导入（支持多节点切换）。</li>
     </ol>
   </div>
 </div>
@@ -249,11 +268,32 @@ button:disabled{opacity:.42;cursor:not-allowed}
     导出 TXT
   </button>
   <button class="btn-ghost btn-sm" id="fabCopy">复制链接</button>
+  <button class="btn-ghost btn-sm" id="fabQR">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h3v2h-3zM19 19h2v2h-2z"/></svg>
+    生成二维码
+  </button>
   <button class="btn-ghost btn-sm" id="fabClear">清空</button>
+</div>
+
+<div class="mask" id="qrMask">
+  <div class="qrbox" role="dialog" aria-modal="true" aria-label="扫码导入节点">
+    <div class="qrhead"><h3>扫码导入节点</h3><button class="qrx" id="qrClose" aria-label="关闭">×</button></div>
+    <div class="qrtabs" id="qrTabs"></div>
+    <div class="qrstage">
+      <div class="qrimg" id="qrImg"></div>
+      <div class="qrlabel" id="qrLabel"></div>
+      <div class="qrsub" id="qrSub">用客户端「扫一扫」导入 · 建议一次只扫一个节点</div>
+    </div>
+    <div class="qrfoot">
+      <button class="btn-ghost btn-sm" id="qrCopy">复制该链接</button>
+      <button class="btn-primary btn-sm" id="qrSave">保存二维码</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
+<script src="/qrcode.min.js"></script>
 <script>
 const E2E_API = "/e2e.json";
 const state = { e2e: null, selected: new Set(), loading: false, q: "" };
@@ -439,6 +479,62 @@ $("fabCopy").addEventListener("click", async () => {
 });
 $("fabClear").addEventListener("click", () => { state.selected = new Set(); renderList(); });
 $("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
+
+/* ---------- QR: 扫码导入节点 ---------- */
+const qrState = { nodes: [], idx: 0 };
+function openQR() {
+  const { nodes } = collectSelected();
+  if (!nodes.length) { toast("没有可用节点"); return; }
+  qrState.nodes = nodes.filter(n => n.uri);
+  if (!qrState.nodes.length) { toast("节点缺少链接"); return; }
+  qrState.idx = 0;
+  const tabs = $("qrTabs");
+  tabs.innerHTML = qrState.nodes.map((n, i) => `<button class="qrtab${i === 0 ? " on" : ""}" data-i="${i}">${esc(n.name || ("节点" + (i + 1)))}</button>`).join("");
+  tabs.style.display = qrState.nodes.length > 1 ? "flex" : "none";
+  tabs.querySelectorAll(".qrtab").forEach(b => b.addEventListener("click", () => {
+    qrState.idx = parseInt(b.dataset.i, 10);
+    tabs.querySelectorAll(".qrtab").forEach(x => x.classList.toggle("on", x === b));
+    renderQR();
+  }));
+  $("qrMask").classList.add("show");
+  renderQR();
+}
+function renderQR() {
+  const n = qrState.nodes[qrState.idx];
+  if (!n) return;
+  const svg = qrcode(0, "M");       // 自动版本 + 中纠错
+  svg.addData(n.uri);
+  svg.make();
+  const html = svg.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+  $("qrImg").innerHTML = html;
+  const img = $("qrImg").querySelector("svg");
+  if (img) { img.setAttribute("width", "220"); img.setAttribute("height", "220"); img.style.width = "220px"; img.style.height = "220px"; }
+  $("qrLabel").textContent = n.name || n.host;
+  $("qrSub").textContent = (n.security || "none") + "/" + (n.type || "tcp") + " · " + n.host + ":" + n.port + " · 用客户端扫一扫导入";
+}
+function closeQR() { $("qrMask").classList.remove("show"); }
+$("fabQR").addEventListener("click", openQR);
+$("qrClose").addEventListener("click", closeQR);
+$("qrMask").addEventListener("click", (e) => { if (e.target === $("qrMask")) closeQR(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeQR(); });
+$("qrCopy").addEventListener("click", async () => {
+  const n = qrState.nodes[qrState.idx];
+  if (!n) return;
+  try { await navigator.clipboard.writeText(n.uri); toast("已复制 " + n.name + " 的链接"); }
+  catch (_) { toast("复制失败，请长按二维码或用导出 TXT"); }
+});
+$("qrSave").addEventListener("click", () => {
+  const svgEl = $("qrImg").querySelector("svg");
+  if (!svgEl) { toast("二维码未生成"); return; }
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  const a = document.createElement("a");
+  a.href = src;
+  a.download = (qrState.nodes[qrState.idx]?.name || "node") + ".svg";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("二维码已保存为 SVG");
+});
 
 loadE2E();
 </script>
