@@ -87,8 +87,13 @@ def main():
         raise SystemExit("No PAT provided.")
 
     env = load_env()
-    for key in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
-        if not env.get(key):
+    # scripts/.env uses CLOUDFLARE_* keys; Actions secrets use CF_* names.
+    secret_values = {
+        "CF_API_TOKEN": env.get("CF_API_TOKEN") or env.get("CLOUDFLARE_API_TOKEN"),
+        "CF_ACCOUNT_ID": env.get("CF_ACCOUNT_ID") or env.get("CLOUDFLARE_ACCOUNT_ID"),
+    }
+    for key, value in secret_values.items():
+        if not value:
             raise SystemExit("Missing " + key + " in scripts/.env")
 
     print("[1/5] Verify PAT ...")
@@ -136,7 +141,7 @@ def main():
         raise SystemExit("Cannot read public key: HTTP %s %s" % (code, keyinfo.get("message")))
     pub = PublicKey(base64.b64decode(keyinfo["key"]))
     for name in ("CF_API_TOKEN", "CF_ACCOUNT_ID"):
-        encrypted = base64.b64encode(SealedBox(pub).encrypt(env[name].encode("utf-8"))).decode()
+        encrypted = base64.b64encode(SealedBox(pub).encrypt(secret_values[name].encode("utf-8"))).decode()
         code, res = api(
             "/repos/%s/actions/secrets/%s" % (full_name, name),
             token,
