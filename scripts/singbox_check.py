@@ -35,8 +35,9 @@ import requests
 # ----------------------------------------------------------------------------
 # 配置
 # ----------------------------------------------------------------------------
-# 本地实测早期用过的 14 个公开源（D:/研究/vless_test/fetch_nodes.py）
-SOURCES = [
+# 抓取源清单：优先读同目录 sources.txt（117 个公开源），没有则用内置 fallback
+_SRC_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sources.txt")
+_FALLBACK_SOURCES = [
     "https://raw.githubusercontent.com/WLget/V2Ray_configs_64/refs/heads/master/ConfigSub_list.txt",
     "https://raw.githubusercontent.com/WLget/V2Ray_configs_64/master/content.txt",
     "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
@@ -49,9 +50,21 @@ SOURCES = [
     "https://vlessnode.github.io/uploads/2026/12/4-20261212.txt",
     "https://raw.githubusercontent.com/nodesradar/nodesradar-en/main/output/v2ray-base64.txt",
     "https://raw.githubusercontent.com/VPNLK-online/VPNLK.online/main/configs/vless-sub.txt",
-    "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/main/vless.txt",
+    "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/vless.txt",
     "https://www.xrayvip.com/free.txt",
 ]
+
+def load_sources():
+    try:
+        with open(_SRC_FILE, encoding="utf-8") as f:
+            urls = [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
+        if urls:
+            return urls
+    except Exception:
+        pass
+    return list(_FALLBACK_SOURCES)
+
+SOURCES = load_sources()
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 DEFAULT_SINGBOX = r"D:/研究/vless_test/sing-box-1.14.10-windows-amd64/sing-box.exe"
@@ -86,16 +99,21 @@ def fetch_from_worker(timeout: int = 90) -> tuple[list[str] | None, int]:
     return None, 0
 
 
-def fetch_sources(timeout: int = 25) -> tuple[list[str], int]:
-    texts, ok = [], 0
-    for u in SOURCES:
+def fetch_sources(timeout: int = 20) -> tuple[list[str], int]:
+    """并行抓取 sources.txt 里的全部源（117 个），返回 (文本列表, 成功数)。"""
+    def one(u):
         try:
             r = requests.get(u, headers={"user-agent": UA}, timeout=timeout)
             if r.ok and r.text.strip():
-                texts.append(r.text)
-                ok += 1
+                return r.text
         except Exception:
             pass
+        return None
+    texts, ok = [], 0
+    with cf.ThreadPoolExecutor(max_workers=24) as ex:
+        for t in ex.map(one, SOURCES):
+            if t is not None:
+                texts.append(t); ok += 1
     return texts, ok
 
 
@@ -622,12 +640,28 @@ def main():
     print("1) 抓取公开订阅源 …")
     nodes, nsrc, nok = load_nodes(args.cache, args.origin)
     print(f"   源站 {nok}/{nsrc} 可用，去重后 {len(nodes)} 个 VLESS 节点")
+    head_n = 0
     if not args.no_prev:
         prev = load_previous_usable()
         if prev:
             before = len(nodes)
             nodes = merge_previous(nodes, prev)
-            print(f"   合并上一批 {len(prev)} 个可用节点（新增 {len(nodes)-before} 个，排在前面优先重测）")
+            head_n = len(nodes) - before
+            print(f"   合并上一批 {len(prev)} 个可用节点（{head_n} 个存活候选排在前面优先重测）")
+    # 新候选每轮随机打乱（同 rank 内随机），避免每次都只测排序最前的同一批
+    import random as _random
+    tail = nodes[head_n:]
+    _random.shuffle(tail)
+    def _rank(n):
+        if n["security"] == "reality" and n["type"] in ("tcp", "raw"):
+            return 0
+        if n["type"] == "ws" and n["security"] in ("tls", "none", ""):
+            return 1
+        if n["security"] == "tls":
+            return 2
+        return 3
+    tail.sort(key=_rank)  # 稳定排序：rank 内仍保持随机顺序
+    nodes = nodes[:head_n] + tail
     if args.save_cache:
         cp = os.path.splitext(args.out)[0] + ".cache.json"
         json.dump({"nodes": nodes, "sources_ok": nok, "sources_total": nsrc}, open(cp, "w", encoding="utf-8"), ensure_ascii=False)
