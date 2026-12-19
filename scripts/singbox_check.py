@@ -500,8 +500,9 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
     """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
 
     可用节点按综合质量分降序编号 share1223-1 .. share1223-N：
-    质量分 = 0.6 * 延迟分（Google 延迟越低越高） + 0.4 * 速度分（speed_mbps 越高越高），
-    两项都在本批可用节点内做 min-max 归一化。share1223-1 即综合最优节点。
+    质量分 = 0.7 * 速度分（speed_mbps 越高越高，第一优先） + 0.3 * 延迟分（Google 延迟越低越高），
+    两项都在本批可用节点内做 min-max 归一化。share1223-1 即速度最快的可用节点。
+    筛选门槛：只有 Google + YouTube + X(Twitter) 三者全通的节点才进入 usable。
     并同步改写 vless:// 链接的 fragment，使导出/导入客户端后的备注一致。
     """
     # 只对可用节点编号；按综合质量分（延迟低 + 速度快）降序
@@ -527,7 +528,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
         lat = _avg_lat(n)
         lat_norm = 1 - ((lat - lo_lat) / lat_span) if lat is not None else 0.0
         spd_norm = (_spd(n) - lo_spd) / spd_span
-        return 0.6 * lat_norm + 0.4 * spd_norm
+        return 0.7 * spd_norm + 0.3 * lat_norm  # 速度第一优先
 
     labels = {}
     for i, n in enumerate(sorted(usable, key=_quality, reverse=True), 1):
