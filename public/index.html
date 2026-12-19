@@ -20,24 +20,6 @@
   --acc-soft:rgba(79,140,255,.16); --acc-soft2:rgba(79,140,255,.09);
   --acc-soft3:rgba(79,140,255,.30); --acc-soft4:rgba(79,140,255,.14);
 }
-[data-theme="light"]{
-  --bg:#f4f6fb; --bg-soft:#ffffff; --line:rgba(0,0,0,.10);
-  --card:rgba(0,0,0,.025); --card-hi:rgba(0,0,0,.05);
-  --fg:#1a2238; --fg2:#5a6478; --fg3:#8a93a8;
-  --acc:#3a74f0; --acc2:#6b4ee0; --ok:#1f9d6a; --warn:#c98a1f; --bad:#d23a4a;
-  --shadow:0 24px 70px rgba(0,0,0,.12);
-  --acc-soft:rgba(58,116,240,.12); --acc-soft2:rgba(58,116,240,.06);
-  --acc-soft3:rgba(58,116,240,.22); --acc-soft4:rgba(58,116,240,.10);
-}
-[data-theme="light"] body{
-  background:
-    radial-gradient(1200px 620px at 82% -12%, rgba(58,116,240,.13), transparent 62%),
-    radial-gradient(1000px 560px at 6% 108%, rgba(107,78,224,.10), transparent 62%),
-    var(--bg);
-}
-[data-theme="light"] .hero:before{background:radial-gradient(560px 180px at 12% 0%,rgba(58,116,240,.08),transparent)}
-[data-theme="light"] .hero:after{background:radial-gradient(circle,rgba(107,78,224,.09),transparent 70%)}
-[data-theme="light"] .hero{background:linear-gradient(180deg,rgba(0,0,0,.03),rgba(0,0,0,.01))}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;padding:0}
@@ -61,11 +43,6 @@ body{
 .spacer{flex:1}
 .chip{font-size:11.5px;color:var(--fg2);border:1px solid var(--line);padding:5px 11px;border-radius:999px;background:var(--card);white-space:nowrap}
 .chip b{color:var(--fg);font-weight:600}
-.theme-toggle{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--fg2);border-radius:10px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.theme-toggle:hover{color:var(--acc);border-color:var(--acc)}
-.theme-toggle svg{width:17px;height:17px}
-[data-theme="light"] .icon-moon{display:none}
-[data-theme="dark"] .icon-sun{display:none}
 
 /* ---------- hero ---------- */
 .hero{
@@ -287,8 +264,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
   .kpis::-webkit-scrollbar{display:none}
   .kpi{flex:0 0 116px;padding:10px 12px}
   .kpi .v{font-size:18px}
-  .toolbar{gap:8px;margin:16px 0 10px}
-  .toolbar .sort-hint{flex-basis:100%;order:3}
+  .toolbar{gap:8px;margin:16px 0 10px;flex-wrap:wrap}
+  .toolbar h3,.toolbar .count,.toolbar .fresh{order:1}
+  .toolbar .sort-hint{flex-basis:100%;order:2}
+  .toolbar .filter-btn,.toolbar .view-toggle{order:3}
+  .toolbar .search{flex-basis:100%;order:4}
   .row{flex-wrap:wrap;gap:5px 10px;padding:9px 12px}
   .row .info{flex-basis:calc(100% - 118px)}
   .row .info .e2e-detail{gap:6px;font-size:10.5px;margin-top:2px}
@@ -308,14 +288,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
       <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
       <div>
         <h1>VLESS 节点筛选器</h1>
-        <div class="sub">GitHub 公开源 · sing-box 端到端实测 · 导出可用节点</div>
       </div>
     </div>
     <div class="spacer"></div>
-    <button class="theme-toggle" id="themeToggle" aria-label="切换主题" title="切换深浅模式">
-      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-    </button>
     <div class="chip">share1223.com</div>
   </header>
 
@@ -354,7 +329,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <span class="sort-hint" title="编号越小越快"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h5"/><path d="m16 15 3 3 3-3"/></svg>按速度降序 · 三平台全通</span>
     <span class="fresh" id="freshBadge" title="本轮端到端实测时间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
     <div class="spacer"></div>
-    <button class="btn-ghost btn-sm" id="filterBtn" title="筛选">
+    <button class="btn-ghost btn-sm filter-btn" id="filterBtn" title="筛选">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
       筛选
     </button>
@@ -747,16 +722,6 @@ $("fabCopy").addEventListener("click", async () => {
 $("fabClear").addEventListener("click", () => { state.selected = new Set(); renderList(); });
 $("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
 
-/* ---------- 主题 ---------- */
-function applyTheme(t) {
-  document.documentElement.setAttribute("data-theme", t);
-  localStorage.setItem("theme", t);
-}
-$("themeToggle").addEventListener("click", () => {
-  const cur = document.documentElement.getAttribute("data-theme") || "dark";
-  applyTheme(cur === "dark" ? "light" : "dark");
-});
-
 /* ---------- 视图切换 ---------- */
 let view = "card";
 function applyView() {
@@ -770,11 +735,6 @@ document.querySelectorAll(".vtab").forEach(b => b.addEventListener("click", () =
   applyView();
   renderList();
 }));
-(function initTheme() {
-  let saved = localStorage.getItem("theme");
-  if (!saved) saved = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  applyTheme(saved);
-})();
 
 /* ---------- QR: 扫码导入节点 ---------- */
 const qrState = { nodes: [], idx: 0 };
