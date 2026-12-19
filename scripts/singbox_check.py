@@ -110,21 +110,25 @@ def fetch_from_worker(timeout: int = 90) -> tuple[list[str] | None, int]:
 
 
 def fetch_sources(timeout: int = 20) -> tuple[list[str], int]:
-    """并行抓取 sources.txt 里的全部源（117 个），返回 (文本列表, 成功数)。"""
+    """并行抓取 sources.txt 里的全部源，返回 (文本列表, 成功数)；失败的 URL 打印出来便于排查。"""
     def one(u):
         try:
             r = requests.get(u, headers={"user-agent": UA}, timeout=timeout)
             if r.ok and r.text.strip():
-                return r.text
+                return u, r.text
         except Exception:
             pass
-        return None
-    texts, ok = [], 0
+        return u, None
+    texts, failed = [], []
     with cf.ThreadPoolExecutor(max_workers=24) as ex:
-        for t in ex.map(one, SOURCES):
+        for u, t in ex.map(one, SOURCES):
             if t is not None:
-                texts.append(t); ok += 1
-    return texts, ok
+                texts.append(t)
+            else:
+                failed.append(u)
+    if failed:
+        print(f"   抓取失败源 {len(failed)} 个：" + " | ".join(x[:90] for x in failed[:12]), flush=True)
+    return texts, len(texts)
 
 
 def decode_maybe_b64(text: str) -> str:
