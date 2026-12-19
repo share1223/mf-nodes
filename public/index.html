@@ -203,21 +203,32 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .vtab{width:30px;height:26px;padding:0;border:0;background:transparent;color:var(--fg3);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
 .vtab:hover{color:var(--fg)}
 .vtab.on{background:var(--acc-soft);color:var(--acc)}
-.list.table{display:table;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0 6px}
-.list.table .row{display:table-row;background:var(--card);border:1px solid var(--line);border-radius:0;cursor:pointer;transition:background .15s;padding:0}
+.list.table{display:table;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list.table .row{display:table-row;background:var(--card);cursor:pointer;transition:background .15s}
+.list.table .row:nth-child(even){background:var(--card)}
 .list.table .row:hover{background:var(--card-hi)}
 .list.table .row.sel{background:var(--acc-soft2)}
-.list.table .row > *{display:table-cell;vertical-align:middle;padding:8px 12px}
-.list.table .check{width:18px}
-.list.table .ord{width:24px;text-align:right}
+.list.table .row.head{background:var(--bg-soft);position:sticky;top:0;z-index:2}
+.list.table .row.head > *{color:var(--fg3);font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.list.table .row.head .check{background:var(--bg-soft)}
+.list.table .row > *{display:table-cell;vertical-align:middle;padding:9px 12px;border-bottom:1px solid var(--line)}
+.list.table .check{width:30px;text-align:center}
+.list.table .ord{width:36px;text-align:right;color:var(--fg3);font-size:12px}
 .list.table .info{width:auto}
 .list.table .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list.table .meta{font-size:11px;color:var(--fg3);margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list.table .e2e-detail{margin-top:0;flex-wrap:nowrap;overflow:hidden}
-.list.table .tcp{width:56px;text-align:right}
-.list.table .e2epill{width:64px;text-align:center}
-.list.table .copy{width:54px}
+.list.table .meta{font-size:11px;color:var(--fg3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list.table .e2e-detail{margin-top:2px;flex-wrap:nowrap;overflow:hidden}
+.list.table .tcp{width:64px;text-align:right;font-size:12px;color:var(--fg2)}
+.list.table .lat-col{width:60px;text-align:right;font-size:12px;color:var(--fg2)}
+.list.table .spd-col{width:72px;text-align:right;font-size:12px;color:var(--acc)}
+.list.table .ip-col{width:96px;text-align:left;font-size:11px;color:var(--fg3);font-family:ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list.table .copy-col{width:50px;text-align:center}
+.list.table .copy{width:100%;padding:5px 8px;font-size:0;min-width:0;justify-content:center}
+.list.table .copy::after{content:"";width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3Crect x='9' y='3' width='6' height='5' rx='1'/%3E%3C/path d='M9 14l2 2 4-4'/%3E%3C/svg%3E") no-repeat center;background-size:16px;color:var(--fg2)}
+.list.table .copy:hover::after{color:var(--acc)}
+.list.table .e2epill{display:none}
 .list.table .e2e-detail .spbar{display:none}
+.list.table .row.head + .row:nth-child(even){background:var(--card)}
 
 /* ---------- filters ---------- */
 .filter-panel{display:none;gap:12px 16px;flex-wrap:wrap;margin:14px 0 16px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px}
@@ -251,6 +262,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
 }
 @media (max-width:640px){
   .wrap{padding:16px 13px 64px}
+  .list.table{font-size:11px}
+  .list.table .name{font-size:12px}
+  .list.table .tcp,.list.table .lat-col{font-size:10.5px}
+  .list.table .ip-col{display:none}
   .topbar{margin-bottom:14px;flex-wrap:wrap;gap:8px}
   .topbar .spacer{display:none}
   .topbar .chip{display:inline-flex;font-size:10.5px;padding:4px 9px}
@@ -269,7 +284,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   .toolbar .sort-hint{flex-basis:100%;order:2}
   .toolbar .filter-btn,.toolbar .view-toggle{order:3}
   .toolbar .search{flex-basis:100%;order:4}
-  .row{flex-wrap:wrap;gap:5px 10px;padding:9px 12px}
+  .row{flex-wrap:wrap;gap:5px 10px;padding:9px 12px;justify-content:center}
   .row .info{flex-basis:calc(100% - 118px)}
   .row .info .e2e-detail{gap:6px;font-size:10.5px;margin-top:2px}
   .row .tcp{width:auto}
@@ -530,7 +545,18 @@ function renderList() {
     return;
   }
   const shown = nodes.slice(0, 100);
-  box.innerHTML = shown.map((n, i) => {
+  const head = view === "table" ? `<div class="row head" data-key="head">
+      <div class="check"></div>
+      <span class="ord">#</span>
+      <div class="info"><div class="name">节点</div><div class="meta">协议 · 地址</div></div>
+      <span class="tcp">G 延迟</span>
+      <span class="lat-col">YT 延迟</span>
+      <span class="lat-col">X 延迟</span>
+      <span class="spd-col">测速</span>
+      <span class="ip-col">出口 IP</span>
+      <span class="copy-col"></span>
+    </div>` : "";
+  box.innerHTML = head + shown.map((n, i) => {
     const sel = state.selected.has(n.key) ? " sel" : "";
     const proto = (n.security || "none") + "/" + (n.type || "tcp");
     const e = n.e2e;
@@ -552,8 +578,17 @@ function renderList() {
         <div class="e2e-detail">${parts.join('<span class="sep">·</span>')}</div>
       </div>
       <span class="tcp">${e.google_ms != null ? fmtMs(e.google_ms) : "—"}</span>
+      ${view === "table" ? `
+      <span class="lat-col">${e.youtube_ms != null ? fmtMs(e.youtube_ms) : "—"}</span>
+      <span class="lat-col">${e.twitter_ms != null ? fmtMs(e.twitter_ms) : "—"}</span>
+      <span class="spd-col">${e.speed_mbps != null ? e.speed_mbps + " Mb/s" : "—"}</span>
+      <span class="ip-col">${e.exit_ip ? esc(e.exit_ip) : "—"}</span>
       <span class="e2epill">端到端可用</span>
       <button class="copy" data-copy="${esc(n.key)}" title="复制 vless://">复制</button>
+      ` : `
+      <span class="e2epill">端到端可用</span>
+      <button class="copy" data-copy="${esc(n.key)}" title="复制 vless://">复制</button>
+      `}
     </div>`;
   }).join("");
   box.querySelectorAll(".row").forEach(el => {
