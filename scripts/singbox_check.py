@@ -226,19 +226,31 @@ def load_previous_usable(timeout: int = 20) -> list[dict]:
 
 
 def merge_previous(nodes: list[dict], previous: list[dict]) -> list[dict]:
-    """把上一批可用节点合并进候选池，排在最前且去重，避免被 --limit 截断。"""
+    """把上一批可用节点标记为 _prev 并排在候选池最前（优先重测），其余新节点在后。
+
+    注意：上一批节点通常也会被本轮源重新抓到（同一批源），所以不能只按"不在 nodes 里"才标记；
+    凡是 host/port/uid 命中上一批的，一律视为旧节点（_prev=True），否则会被当成新节点随机打散。
+    """
     if not previous:
         return nodes
     def key(n):
         return f'{n["uid"]}|{n["host"]}|{n["port"]}'
-    seen = {key(n) for n in nodes}
-    merged = []
+    prev_keys = {key(n) for n in previous}
+    kept, fresh, seen = [], [], set()
+    for n in nodes:
+        k = key(n)
+        if k in prev_keys:
+            if k not in seen:
+                seen.add(k)
+                kept.append({**n, "_prev": True})
+        else:
+            fresh.append(n)
     for n in previous:
         k = key(n)
         if k not in seen:
             seen.add(k)
-            merged.append({**n, "_prev": True})
-    return merged + nodes
+            kept.append({**n, "_prev": True})
+    return kept + fresh
 
 
 # ----------------------------------------------------------------------------
@@ -644,10 +656,9 @@ def main():
     if not args.no_prev:
         prev = load_previous_usable()
         if prev:
-            before = len(nodes)
             nodes = merge_previous(nodes, prev)
-            head_n = len(nodes) - before
-            print(f"   合并上一批 {len(prev)} 个可用节点（{head_n} 个存活候选排在前面优先重测）")
+            head_n = sum(1 for n in nodes if n.get("_prev"))
+            print(f"   合并上一批 {len(prev)} 个可用节点（{head_n} 个标记为旧节点排在前面优先重测）")
     # 新候选每轮随机打乱（同 rank 内随机），避免每次都只测排序最前的同一批
     import random as _random
     tail = nodes[head_n:]
