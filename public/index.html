@@ -98,6 +98,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .sort-hint svg{width:12px;height:12px;flex:0 0 auto}
 .fresh{font-size:11px;color:var(--warn);background:rgba(255,184,77,.10);border:1px solid rgba(255,184,77,.28);padding:3px 9px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .fresh svg{width:11px;height:11px;flex:0 0 auto}
+.fresh.stale{color:#ff5d6c;background:rgba(255,93,108,.12);border:1px solid rgba(255,93,108,.32)}
 .search{position:relative;flex:1;min-width:160px;max-width:280px}
 .search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--fg);font-size:12.5px;padding:8px 12px 8px 32px;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
 .search input:focus{border-color:var(--acc);background:var(--acc-soft2)}
@@ -206,6 +207,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .fchip.on{background:var(--acc-soft);color:var(--acc);border-color:var(--acc-soft3)}
 .fsel{font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg-soft);color:var(--fg2);font-family:inherit;cursor:pointer;outline:none}
 .fsel:focus{border-color:var(--acc)}
+.sortsel{font-size:12px;padding:6px 8px;border-radius:9px;height:30px}
 
 /* ---------- notes ---------- */
 .notes{margin-top:30px;color:var(--fg3);font-size:11.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:16px}
@@ -243,7 +245,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   .kpi .v{font-size:18px}
   .toolbar{gap:8px;margin:16px 0 10px;flex-wrap:wrap}
   .toolbar h3,.toolbar .count,.toolbar .fresh{order:1}
-  .toolbar .sort-hint{flex-basis:100%;order:2}
+  .toolbar .sortsel{order:3}
   .toolbar .filter-btn{order:3}
   .toolbar .search{flex-basis:100%;order:4}
   .row{flex-wrap:wrap;gap:5px 10px;padding:9px 12px}
@@ -277,10 +279,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
     </div>
     <div class="hero-actions">
       <div class="cta-row">
-        <button id="btnScan" class="btn-primary">
+        <button id="btnScan" class="btn-primary" title="重新读取最新实测结果（后台每 30 分钟自动更新）">
           <span class="spin"></span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-          <span>刷新结果</span>
+          <span>重新载入</span>
         </button>
         <button id="btnExport" class="btn-ghost" disabled>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
@@ -302,7 +304,12 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <div class="toolbar">
     <h3>端到端可用节点</h3>
     <span class="count" id="listCount"></span>
-    <span class="sort-hint" title="编号越小越快"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h5"/><path d="m16 15 3 3 3-3"/></svg>按速度降序 · 三平台全通</span>
+    <select class="fsel sortsel" id="sortBy" title="排序方式">
+      <option value="speed">速度降序</option>
+      <option value="google">Google 延迟</option>
+      <option value="youtube">YouTube 延迟</option>
+      <option value="twitter">X 延迟</option>
+    </select>
     <span class="fresh" id="freshBadge" title="本轮端到端实测时间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
     <div class="spacer"></div>
     <button class="btn-ghost btn-sm filter-btn" id="filterBtn" title="筛选">
@@ -311,7 +318,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     </button>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="q" type="search" placeholder="搜索名称 / 地区 / IP…" autocomplete="off">
+      <input id="q" type="search" placeholder="搜索编号 / 地址 / IP…" autocomplete="off">
     </div>
   </div>
 
@@ -396,7 +403,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <script src="/qrcode.min.js"></script>
 <script>
 const E2E_API = "/e2e.json";
-const state = { e2e: null, selected: new Set(), loading: false, q: "", filters: { proto: new Set(), lat: "" } };
+const state = { e2e: null, selected: new Set(), loading: false, q: "", filters: { proto: new Set(), lat: "" }, sort: "speed" };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -486,17 +493,35 @@ function renderList() {
   else if (lat === "gt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) >= 1000);
   // 按备注数字顺序：share1223-1、share1223-2、…（编号即综合质量降序：速度优先 + Google 延迟低；三平台全通才入选）
   const numOf = (n) => { const m = /share1223-(\d+)/.exec(n.name || ""); return m ? parseInt(m[1], 10) : 1e9; };
-  nodes.sort((a, b) => numOf(a) - numOf(b));
+  const gv = (n, f) => { const v = n.e2e && n.e2e[f]; return typeof v === "number" ? v : 9e9; };
+  const cmp = {
+    speed:   (a, b) => (((b.e2e && b.e2e.speed_mbps) || 0) - ((a.e2e && a.e2e.speed_mbps) || 0)) || (numOf(a) - numOf(b)),
+    google:  (a, b) => gv(a, "google_ms") - gv(b, "google_ms") || (numOf(a) - numOf(b)),
+    youtube: (a, b) => gv(a, "youtube_ms") - gv(b, "youtube_ms") || (numOf(a) - numOf(b)),
+    twitter: (a, b) => gv(a, "twitter_ms") - gv(b, "twitter_ms") || (numOf(a) - numOf(b)),
+  };
+  nodes.sort(cmp[state.sort] || cmp.speed);
   const maxSpd = Math.max(0.01, ...nodes.map(n => (n.e2e && n.e2e.speed_mbps) || 0));
   $("listCount").textContent = "· " + nodes.length + " 个";
   if (state.e2e && state.e2e.generated_at) {
-    $("freshBadge").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 实测 ' + e2eTime(state.e2e.generated_at);
+    const ageMin = (Date.now() - new Date(state.e2e.generated_at).getTime()) / 60000;
+    const stale = ageMin > 45;
+    const badge = $("freshBadge");
+    badge.classList.toggle("stale", stale);
+    badge.title = stale ? "数据超过 45 分钟未更新，可能已过期" : "本轮端到端实测时间";
+    badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ' + (stale ? "数据可能过期 · " : "实测 ") + e2eTime(state.e2e.generated_at);
   }
   if (!nodes.length) {
-    const searching = !!state.q;
-    box.innerHTML = searching
-      ? `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h4>没有匹配的节点</h4><p>「${esc(state.q)}」没有匹配结果，试试搜索编号、地区或 IP。</p></div>`
+    const active = !!state.q || state.filters.proto.size > 0 || !!state.filters.lat;
+    box.innerHTML = active
+      ? `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h4>没有匹配的节点</h4><p>当前搜索或筛选没有结果。</p><button class="btn-ghost btn-sm clear-filters" style="margin-top:12px">清除搜索与筛选</button></div>`
       : `<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div><h4>暂无可用节点</h4><p>本轮没有三平台全通的节点，后台每 30 分钟重测，稍后自动更新。</p></div>`;
+    const cf = box.querySelector(".clear-filters");
+    if (cf) cf.addEventListener("click", () => {
+      state.q = ""; $("q").value = "";
+      state.filters.proto = new Set(); state.filters.lat = ""; $("latRange").value = "";
+      renderFilters(); renderList();
+    });
     updateFab();
     return;
   }
@@ -526,7 +551,14 @@ function renderList() {
     </div>`;
   }).join("");
   box.querySelectorAll(".row").forEach(el => {
+    el.title = "单击选中 · 双击复制链接";
     el.addEventListener("click", () => toggle(el.dataset.key));
+    el.addEventListener("dblclick", async () => {
+      const n = usableNodes().find(x => ("e2e|" + x.host + ":" + x.port) === el.dataset.key);
+      if (!n || !n.uri) return;
+      try { await navigator.clipboard.writeText(n.uri); toast("已复制 " + n.name + " 的链接"); }
+      catch (_) { toast("复制失败，请手动复制","err"); }
+    });
   });
   updateFab();
 }
@@ -551,31 +583,45 @@ function collectSelected() {
   return { nodes, auto };
 }
 
-async function loadE2E() {
+async function loadE2E(silent) {
   if (state.loading) return;
-  setLoading(true);
-  $("status").innerHTML = "正在加载端到端实测结果…";
-  $("list").innerHTML = Array.from({ length: 6 }, () => '<div class="skel"><span class="sk-check"></span><span class="sk-ord"></span><span class="sk-body"><i></i><i></i></span></div>').join("");
+  if (!silent) {
+    setLoading(true);
+    $("status").innerHTML = "正在加载端到端实测结果…";
+    $("list").innerHTML = Array.from({ length: 6 }, () => '<div class="skel"><span class="sk-check"></span><span class="sk-ord"></span><span class="sk-body"><i></i><i></i></span></div>').join("");
+  }
   try {
     const res = await fetch(E2E_API + "?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("无法读取 e2e.json");
     const data = await res.json();
     if (!data.ok) throw new Error("端到端数据无效");
+    if (silent && state.e2e && state.e2e.generated_at === data.generated_at) return;
+    const hadData = !!state.e2e;
+    const prevSel = state.selected;
     state.e2e = data;
-    state.selected = new Set();
+    if (!silent) state.selected = new Set();
     renderKPIs();
     renderList();
     renderFilters();
+    if (silent) {
+      const keys = new Set(usableNodes().map(n => "e2e|" + n.host + ":" + n.port));
+      state.selected = new Set([...prevSel].filter(k => keys.has(k)));
+      renderList();
+    }
     const n = usableNodes().length;
     $("status").innerHTML = `<b>已载入</b>：${data.tested} 个节点中 ${n} 个可真实访问 Google + YouTube + X（${e2eTime(data.generated_at)}）。后台每 30 分钟自动重测。`;
-    toast("已载入 " + n + " 个端到端可用节点");
+    if (!silent && hadData) toast("已载入 " + n + " 个端到端可用节点");
   } catch (e) {
-    $("status").innerHTML = "<b>加载失败</b>：" + esc(e.message);
-    $("list").innerHTML = '<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 9v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></div><h4>加载失败</h4><p>请稍后刷新重试。</p></div>';
+    if (!silent) {
+      $("status").innerHTML = "<b>加载失败</b>：" + esc(e.message);
+      $("list").innerHTML = '<div class="empty"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 9v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></div><h4>加载失败</h4><p>请稍后刷新重试。</p></div>';
+    }
   } finally {
-    setLoading(false);
+    if (!silent) setLoading(false);
   }
 }
+
+setInterval(() => { if (!document.hidden) loadE2E(true); }, 60000);
 
 /* ---------- 订阅导出：四种标准格式 ---------- */
 const FMTS = [
@@ -659,7 +705,7 @@ function doExportFmt() {
   closeFmt();
 }
 
-$("btnScan").addEventListener("click", loadE2E);
+$("btnScan").addEventListener("click", () => loadE2E(false));
 $("btnExport").addEventListener("click", openFmt);
 $("fabExport").addEventListener("click", openFmt);
 $("fmtClose").addEventListener("click", closeFmt);
@@ -678,6 +724,7 @@ $("fabCopy").addEventListener("click", async () => {
 });
 $("fabClear").addEventListener("click", () => { state.selected = new Set(); renderList(); });
 $("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
+$("sortBy").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
 
 /* ---------- QR: 扫码导入节点 ---------- */
 const qrState = { nodes: [], idx: 0 };

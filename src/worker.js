@@ -387,7 +387,32 @@ async function scan() {
   return data;
 }
 
+async function dispatchRefresh(env) {
+  // 用 GitHub API 触发 refresh-e2e workflow（workflow_dispatch）
+  // 原因：GitHub Actions 的 schedule 事件目前不触发（平台问题），改由 Cloudflare Cron 驱动
+  const pat = env.GITHUB_PAT;
+  if (!pat) return { ok: false, error: "no GITHUB_PAT" };
+  const res = await fetch(
+    "https://api.github.com/repos/share1223/mf-nodes/actions/workflows/refresh-e2e.yml/dispatches",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + pat,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "mf-nodes-cron",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ ref: "main" })
+    }
+  );
+  return { ok: res.ok, status: res.status };
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    // 每 30 分钟由 Cloudflare Cron Trigger 调用
+    ctx.waitUntil(dispatchRefresh(env).catch(() => {}));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -408,6 +433,11 @@ export default {
       }
       if (url.pathname === "/api/singbox") {
         return json({ ok: true, e2e: e2eCache ? { generated_at: e2eCache.generated_at, usable: e2eCache.usable, tested: e2eCache.tested, count: e2eCache.nodes.length } : null });
+      }
+      if (url.pathname === "/api/dispatch" && request.method === "POST") {
+        const key = request.headers.get("x-cron-key") || "";
+        if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
+        return json(await dispatchRefresh(env));
       }
       if (url.pathname === "/api/health") return json({ ok: true, name: "mf-nodes", time: new Date().toISOString() });
       if (url.pathname === "/api/speed") {

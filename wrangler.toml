@@ -10,3 +10,6 @@ not_found_handling = "single-page-application"
 
 [vars]
 # 无需密钥；数据源为公开订阅链接
+
+[triggers]
+crons = ["*/30 * * * *"]
