@@ -141,7 +141,7 @@ def main() -> None:
     ap.add_argument("--cache", default=os.path.join(ROOT, "_sb_test_out.cache.json"), help="复用节点缓存")
     ap.add_argument("--origin", default="worker", choices=["worker", "github"])
     ap.add_argument("--out", default=os.path.join(ROOT, "_sb_auto.json"))
-    ap.add_argument("--web-out", default=os.path.join(ROOT, "public", "e2e.json"))
+    ap.add_argument("--web-out", default=os.path.join(ROOT, "data", "e2e.json"))
     args = ap.parse_args()
 
     if not os.path.exists(args.singbox):

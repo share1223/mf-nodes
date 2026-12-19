@@ -210,7 +210,7 @@ def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[l
     return nodes, len(texts), ok
 
 
-PREV_E2E_URL = "https://mf.share1223.loc.cc/e2e.json"
+PREV_E2E_URL = "https://mf.share1223.loc.cc/api/nodes"
 
 
 def load_previous_usable(timeout: int = 20) -> list[dict]:
@@ -655,7 +655,7 @@ def globalping_cn_probe(nodes: list[dict], per_node: int = 2, workers: int = 8,
     return out
 
 
-def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json") -> str:
+def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") -> str:
     """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
 
     可用节点编号 share1223-1 .. share1223-N 的顺序：
@@ -765,7 +765,7 @@ def main():
     ap.add_argument("--origin", default="worker", choices=["worker", "github"], help="候选池来源：worker=从 mf 站点 /api/scan 取（默认），github=直接抓公开源")
     ap.add_argument("--no-report", action="store_true", help="不把结果回传给 mf.share1223.loc.cc")
     ap.add_argument("--save-cache", action="store_true", help="把抓到的节点列表存到 out.cache.json 供下次 --cache 复用")
-    ap.add_argument("--web-out", default=r"D:/研究/mf-nodes/public/e2e.json", help="前端可直接 fetch 的端到端结果 JSON 路径")
+    ap.add_argument("--web-out", default=r"D:/研究/mf-nodes/data/e2e.json", help="前端可直接 fetch 的端到端结果 JSON 路径")
     ap.add_argument("--no-prev", action="store_true", help="不合并上一批在线仍可用的节点（默认会保留还活着的旧节点）")
     ap.add_argument("--no-cn-probe", action="store_true", help="跳过 Globalping 中国方向检测")
     args = ap.parse_args()

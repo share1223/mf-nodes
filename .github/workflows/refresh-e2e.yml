@@ -57,7 +57,7 @@ jobs:
             --workers 8 \
             ${{ inputs.fresh == 'true' && '--no-prev' || '' }} \
             --out _sb_auto.json \
-            --web-out public/e2e.json \
+            --web-out data/e2e.json \
             --no-report
 
       - name: Deploy to Cloudflare Workers
@@ -68,4 +68,4 @@ jobs:
 
       - name: Summary
         run: |
-          python -c "import json;d=json.load(open('public/e2e.json'));print(f\"端到端可用 {d['usable']}/{d['tested']} · {d['generated_at']}\")" >> $GITHUB_STEP_SUMMARY
+          python -c "import json;d=json.load(open('data/e2e.json'));print(f\"端到端可用 {d['usable']}/{d['tested']} · {d['generated_at']}\")" >> $GITHUB_STEP_SUMMARY

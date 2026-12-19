@@ -9,6 +9,7 @@
 // 链接是完整客户端配置，由用户客户端导入使用。
 
 import { connect } from "cloudflare:sockets";
+import E2E_SEED from "../data/e2e.json";
 
 const SOURCES = [
   "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
@@ -409,37 +410,60 @@ async function dispatchRefresh(env) {
 }
 
 // ---------------------------------------------------------------------------
-// 中国方向参考延迟：由本机 scripts/cn_probe.py 从国内网络对节点 host:port 做 TCP 握手测速，
-// POST /api/cn-probe 存 KV；GET /e2e.json 时合并 cn_ms 字段（中国方向真实延迟）。
+// /api/nodes —— 前端唯一数据入口（核心逻辑在服务端）
+// e2e 数据不再作为静态文件公开（data/e2e.json 随 Worker 打包，/e2e.json 已下线 410）；
+// 服务端完成：KV 国内延迟回退合并 → 过滤（三平台全通 + 有国内延迟 + 有速度）→ 按国内延迟升序重新编号 share1223-N。
 // ---------------------------------------------------------------------------
 const CN_KV_KEY = "cn:latest";
 
-async function handleE2E(request, env) {
-  const res = await env.ASSETS.fetch(request);
-  if (!res.ok) return res;
-  let data;
-  try { data = await res.clone().json(); } catch (e) { return res; }
-  let cn = null;
-  try {
-    if (env.CN_KV) {
-      const raw = await env.CN_KV.get(CN_KV_KEY);
-      if (raw) cn = JSON.parse(raw);
-    }
-  } catch (e) { cn = null; }
-  if (Array.isArray(data.nodes)) {
+function isNum(v) { return typeof v === "number" && isFinite(v); }
+
+async function handleNodes(request, env) {
+  // 深拷贝，避免污染模块级 seed
+  const data = JSON.parse(JSON.stringify(E2E_SEED || {}));
+  const rawNodes = Array.isArray(data.nodes) ? data.nodes : [];
+  // 老数据没有 cn_at 时，用 KV 里的国内探测回退合并
+  if (!data.cn_at) {
+    let cn = null;
+    try {
+      if (env.CN_KV) {
+        const raw = await env.CN_KV.get(CN_KV_KEY);
+        if (raw) cn = JSON.parse(raw);
+      }
+    } catch (e) { cn = null; }
     if (cn && cn.items) {
-      for (const n of data.nodes) {
+      for (const n of rawNodes) {
         const ms = cn.items[n.host + ":" + n.port];
-        n.cn_ms = (typeof ms === "number" && isFinite(ms)) ? ms : null;
+        n.cn_ms = isNum(ms) ? ms : null;
       }
       data.cn_at = cn.at || null;
-    } else {
-      for (const n of data.nodes) if (n.cn_ms === undefined) n.cn_ms = null;
     }
   }
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  // 服务端最终口径：三平台全通 + 有国内延迟 + 有速度 才展示
+  const usable = rawNodes.filter(n => n && n.usable && isNum(n.cn_ms) && isNum(n.speed_mbps));
+  // 按国内延迟升序（最低第一）；同延迟新节点优先、再速度降序
+  usable.sort((a, b) => (a.cn_ms - b.cn_ms)
+    || ((!!a.is_new === !!b.is_new) ? 0 : (a.is_new ? -1 : 1))
+    || ((b.speed_mbps || 0) - (a.speed_mbps || 0)));
+  // 按国内延迟顺序重新编号（同步改 uri 备注）
+  const out = usable.map((n, i) => {
+    const label = "share1223-" + (i + 1);
+    let uri = String(n.uri || "");
+    const hi = uri.indexOf("#");
+    uri = hi >= 0 ? uri.slice(0, hi) + "#" + label : uri + "#" + label;
+    return {
+      name: label, host: n.host, port: n.port, security: n.security || "", type: n.type || "",
+      uri, cn_ms: n.cn_ms, speed_mbps: n.speed_mbps, exit_ip: n.exit_ip || null,
+      is_new: !!n.is_new, usable: true
+    };
+  });
+  return json({
+    ok: true,
+    generated_at: data.generated_at || null,
+    cn_at: data.cn_at || null,
+    tested: data.tested || 0,
+    usable: out.length,
+    nodes: out
   });
 }
 
@@ -474,7 +498,8 @@ export default {
         if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
         return json(await dispatchRefresh(env));
       }
-      if (url.pathname === "/e2e.json") return handleE2E(request, env);
+      if (url.pathname === "/api/nodes") return handleNodes(request, env);
+      if (url.pathname === "/e2e.json") return json({ ok: false, error: "e2e.json is no longer public; use /api/nodes" }, 410);
       if (url.pathname === "/api/cn-probe" && request.method === "POST") {
         const key = request.headers.get("x-cron-key") || "";
         if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);

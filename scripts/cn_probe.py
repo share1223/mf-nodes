@@ -41,7 +41,7 @@ def load_env() -> dict:
 
 
 def fetch_e2e(base: str, timeout: int = 20) -> dict:
-    url = base.rstrip("/") + "/e2e.json?t=" + str(int(time.time()))
+    url = base.rstrip("/") + "/api/nodes?t=" + str(int(time.time()))
     req = urllib.request.Request(url, headers={"User-Agent": "mf-cn-probe"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
