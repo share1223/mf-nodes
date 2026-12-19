@@ -575,6 +575,86 @@ def normalize_client_uri(uri: str, label: str) -> str:
     return f"vless://{uid}@{host}:{port}?{query}#{urllib.parse.quote(label)}"
 
 
+GLOBALPING_API = "https://api.globalping.io/v1/measurements"
+
+
+def globalping_cn_probe(nodes: list[dict], per_node: int = 2, workers: int = 8,
+                        timeout: float = 30) -> dict:
+    """线上「国内方向」检测：用 Globalping 的中国大陆 probe 对节点 host 做 ICMP ping。
+
+    完全云端执行（GitHub Actions 里调用 Globalping 公共 API，匿名限额 250 tests/hour、50 probes/测量），
+    不依赖本机。返回 {"host:port": 最低 RTT 毫秒}；限速/超时/无大陆 probe 返回已得部分。
+    """
+    if not nodes:
+        return {}
+    import concurrent.futures as _cf
+    headers = {"Content-Type": "application/json", "Accept": "application/json",
+               "User-Agent": "mf-nodes-cn-probe"}
+
+    def one(n):
+        key = f'{n["host"]}:{n["port"]}'
+        try:
+            body = {
+                "type": "ping",
+                "target": n["host"],
+                "locations": [{"magic": "China"}],
+                "limit": per_node,
+                "measurementOptions": {"packets": 2},
+            }
+            r = requests.post(GLOBALPING_API, json=body, headers=headers, timeout=15)
+            if r.status_code == 429:
+                return key, None, "429"
+            if r.status_code not in (200, 202):
+                return key, None, f"http{r.status_code}"
+            mid = (r.json() or {}).get("id")
+            if not mid:
+                return key, None, "no-id"
+            # 轮询结果（measurement 是异步的）
+            t0 = time.time()
+            vals = []
+            while time.time() - t0 < timeout:
+                time.sleep(1.2)
+                q = requests.get(f'{GLOBALPING_API}/{mid}', headers=headers, timeout=15)
+                if q.status_code != 200:
+                    continue
+                m = q.json() or {}
+                if m.get("status") == "in-progress":
+                    continue
+                for item in m.get("results") or []:
+                    res = item.get("result") or {}
+                    st = res.get("status")
+                    if st and st != "finished":
+                        continue
+                    stats = res.get("stats") or {}
+                    avg = stats.get("avg")
+                    if isinstance(avg, (int, float)):
+                        vals.append(float(avg))
+                    else:
+                        # 有些版本没有 stats，从 timings 兜底
+                        tm = res.get("timings") or {}
+                        t = tm.get("total") or tm.get("rtt")
+                        if isinstance(t, (int, float)):
+                            vals.append(float(t))
+                break
+            if vals:
+                return key, round(min(vals), 1), ""
+            return key, None, "no-valid"
+        except Exception as e:
+            return key, None, type(e).__name__
+
+    out = {}
+    errs = {}
+    with _cf.ThreadPoolExecutor(max_workers=workers) as ex:
+        for key, ms, err in ex.map(one, nodes):
+            if ms is not None:
+                out[key] = ms
+            if err:
+                errs[err] = errs.get(err, 0) + 1
+    if errs:
+        print("   Globalping 未得结果原因统计：", errs, flush=True)
+    return out
+
+
 def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json") -> str:
     """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
 
@@ -625,6 +705,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
             "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
             "twitter_ms": n.get("twitter_ms"),
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
+            "cn_ms": n.get("cn_ms"),
             "is_new": not bool(n.get("_prev")),
             "usable": bool(n.get("usable")),
         })
@@ -637,6 +718,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
     web = {
         "ok": True,
         "generated_at": data["generated_at"],
+        "cn_at": data.get("cn_at"),
         "tested": data["tested"],
         "usable": data["usable"],
         "nodes": nodes,
@@ -679,6 +761,7 @@ def main():
     ap.add_argument("--save-cache", action="store_true", help="把抓到的节点列表存到 out.cache.json 供下次 --cache 复用")
     ap.add_argument("--web-out", default=r"D:/研究/mf-nodes/public/e2e.json", help="前端可直接 fetch 的端到端结果 JSON 路径")
     ap.add_argument("--no-prev", action="store_true", help="不合并上一批在线仍可用的节点（默认会保留还活着的旧节点）")
+    ap.add_argument("--no-cn-probe", action="store_true", help="跳过 Globalping 中国方向检测")
     args = ap.parse_args()
 
     if not os.path.exists(args.singbox):
@@ -717,6 +800,15 @@ def main():
     print("3) 写出结果 …")
     data = write_report(nodes, results, nok, args.out)
     if args.web_out:
+        usable_res = [r for r in data["nodes"] if r.get("usable")]
+        if usable_res and not args.no_cn_probe:
+            print(f"3.5) 中国方向检测（Globalping 大陆 probe ICMP ping，{len(usable_res)} 个可用节点）…", flush=True)
+            t_cn = time.time()
+            cn = globalping_cn_probe(usable_res)
+            for r in usable_res:
+                r["cn_ms"] = cn.get(f'{r["host"]}:{r["port"]}')
+            data["cn_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            print(f"   国内可达 {len(cn)}/{len(usable_res)} 个，耗时 {time.time()-t_cn:.0f}s", flush=True)
         wp = write_web_data(data, args.web_out)
         print(f"   前端端到端数据已写入 {wp}")
     if not args.no_report and data["usable"]:

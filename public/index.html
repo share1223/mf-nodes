@@ -619,9 +619,10 @@ async function loadE2E(silent) {
     if (!res.ok) throw new Error("无法读取 e2e.json");
     const data = await res.json();
     if (!data.ok) throw new Error("端到端数据无效");
-    // 合并中国方向（本机）TCP 探测：cn_ms = 国内直连节点握手延迟；null = 国内不通
+    // 合并中国方向探测：优先用云端 e2e.json 自带的 cn_ms（Globalping 大陆 probe）；
+    // 老数据没有 cn_at 时才回退到本机上传的 KV（/api/cn-probe）
     const cn = cnRes && cnRes.cn;
-    if (cn && cn.items) {
+    if (cn && cn.items && !data.cn_at) {
       (data.nodes || []).forEach(n => {
         const v = cn.items[n.host + ":" + n.port];
         n.cn_ms = (typeof v === "number") ? v : null;
