@@ -123,9 +123,6 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .row .name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .meta{font-size:11.5px;color:var(--fg3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcp{width:62px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg2);flex:0 0 auto}
-.copy{background:transparent;border:1px solid var(--line);color:var(--fg2);padding:6px 9px;border-radius:8px;font-size:11.5px;font-weight:500;cursor:pointer;flex:0 0 auto}
-.copy:hover{color:var(--fg);border-color:rgba(79,140,255,.5);background:rgba(79,140,255,.08)}
-.e2epill{font-size:11px;padding:3px 8px;border-radius:99px;color:var(--acc);background:var(--acc-soft4);border:1px solid var(--acc-soft3);white-space:nowrap;flex:0 0 auto}
 .e2e-detail{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--fg3);margin-top:3px;flex-wrap:wrap}
 .e2e-detail .g,.e2e-detail .y,.e2e-detail .t{color:var(--ok);font-variant-numeric:tabular-nums}
 .e2e-detail .sp{color:var(--acc);display:inline-flex;align-items:center;gap:5px}
@@ -249,11 +246,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
   .toolbar .sort-hint{flex-basis:100%;order:2}
   .toolbar .filter-btn{order:3}
   .toolbar .search{flex-basis:100%;order:4}
-  .row{flex-wrap:wrap;gap:5px 10px;padding:9px 12px;justify-content:center}
+  .row{flex-wrap:wrap;gap:5px 10px;padding:9px 12px}
   .row .info{flex-basis:calc(100% - 118px)}
   .row .info .e2e-detail{gap:6px;font-size:10.5px;margin-top:2px}
   .row .tcp{width:auto}
-  .row .e2epill{font-size:10px;padding:2px 7px}
   .fab{left:12px;right:12px;transform:translate(0,80px);bottom:14px}
   .fab.show{transform:translate(0,0)}
   .fab{gap:8px;padding:9px 10px}
@@ -527,24 +523,10 @@ function renderList() {
         <div class="e2e-detail">${parts.join('<span class="sep">·</span>')}</div>
       </div>
       <span class="tcp">${e.google_ms != null ? fmtMs(e.google_ms) : "—"}</span>
-      <span class="e2epill">端到端可用</span>
-      <button class="copy" data-copy="${esc(n.key)}" title="复制 vless://">复制</button>
     </div>`;
   }).join("");
   box.querySelectorAll(".row").forEach(el => {
-    el.addEventListener("click", (e) => {
-      if (e.target.closest(".copy")) return;
-      toggle(el.dataset.key);
-    });
-  });
-  box.querySelectorAll(".copy").forEach(btn => {
-    btn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      const n = usableNodes().find(x => ("e2e|" + x.host + ":" + x.port) === btn.dataset.copy);
-      if (!n || !n.uri) return;
-      try { await navigator.clipboard.writeText(n.uri); toast("已复制 vless:// 链接"); }
-      catch (_) { toast("复制失败，请手动复制","err"); }
-    });
+    el.addEventListener("click", () => toggle(el.dataset.key));
   });
   updateFab();
 }
