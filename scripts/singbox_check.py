@@ -47,6 +47,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 DEFAULT_SINGBOX = r"D:/研究/vless_test/sing-box-1.14.10-windows-amd64/sing-box.exe"
 GOOGLE_URL = "https://www.google.com/generate_204"
 YOUTUBE_URL = "https://www.youtube.com/"
+# X/Twitter：用一个轻量且能明确判定可达的端点（移动端 API 返回 200 即视为可访问）
+TWITTER_URL = "https://api.x.com/2/tweets/search/recent?query=hi"
 SPEED_URL = "https://i.ytimg.com/vi/7wtfhZwyrcc/hqdefault.jpg"
 
 # 每节点测速时的本地混合代理端口（多 worker 并行时用不同端口）
@@ -170,6 +172,47 @@ def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[l
     return nodes, len(texts), ok
 
 
+PREV_E2E_URL = "https://mf.share1223.loc.cc/e2e.json"
+
+
+def load_previous_usable(timeout: int = 20) -> list[dict]:
+    """从线上 e2e.json 读取上一批仍可用的节点，作为本轮候选（保留还活着的旧节点）。
+
+    只取 usable=true 的节点，用其 vless URI 重建节点对象。线上不可达则返回空列表，
+    不影响本轮正常抓源。
+    """
+    try:
+        r = requests.get(PREV_E2E_URL, params={"t": int(time.time())},
+                         headers={"User-Agent": UA}, timeout=timeout)
+        d = r.json()
+        nodes = []
+        for n in d.get("nodes", []):
+            if n.get("usable") and n.get("uri"):
+                p = parse_vless(n["uri"])
+                if p:
+                    nodes.append(p)
+        return nodes
+    except Exception as e:
+        print(f"   读取上一批可用节点失败（忽略）：{type(e).__name__}")
+        return []
+
+
+def merge_previous(nodes: list[dict], previous: list[dict]) -> list[dict]:
+    """把上一批可用节点合并进候选池，排在最前且去重，避免被 --limit 截断。"""
+    if not previous:
+        return nodes
+    def key(n):
+        return f'{n["uid"]}|{n["host"]}|{n["port"]}'
+    seen = {key(n) for n in nodes}
+    merged = []
+    for n in previous:
+        k = key(n)
+        if k not in seen:
+            seen.add(k)
+            merged.append(n)
+    return merged + nodes
+
+
 # ----------------------------------------------------------------------------
 # sing-box 配置生成
 # ----------------------------------------------------------------------------
@@ -243,9 +286,10 @@ def port_free(port: int) -> bool:
 
 
 def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float = 9) -> dict:
-    """用 sing-box 起一个本地代理，走代理测 Google、YouTube、测速。"""
+    """用 sing-box 起一个本地代理，走代理测 Google、YouTube、X/Twitter、测速。"""
     res = {
-        "ok_google": False, "ok_youtube": False, "google_ms": None, "youtube_ms": None,
+        "ok_google": False, "ok_youtube": False, "ok_twitter": False,
+        "google_ms": None, "youtube_ms": None, "twitter_ms": None,
         "speed_mbps": None, "exit_ip": None, "err": "",
     }
     cfg = build_singbox_config(node, mixed_port)
@@ -292,6 +336,16 @@ def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float 
                 res["ok_youtube"] = r.status_code == 200 and ("youtube" in body or "yt" in body)
             except Exception as e:
                 res["err"] += " y:" + type(e).__name__
+        # X / Twitter（在 YouTube 通过后再测；api.x.com 返回 200/401/403 都算可达，连接失败才算不通）
+        if res["ok_youtube"]:
+            t0 = time.time()
+            try:
+                r = requests.get(TWITTER_URL, proxies=prox, timeout=timeout, verify=verify,
+                                 headers={"user-agent": UA}, allow_redirects=True)
+                res["twitter_ms"] = round((time.time() - t0) * 1000)
+                res["ok_twitter"] = r.status_code in (200, 401, 403, 400)
+            except Exception as e:
+                res["err"] += " t:" + type(e).__name__
         # 出口 IP
         if res["ok_youtube"]:
             try:
@@ -346,7 +400,7 @@ def run_checks(sb: str, nodes: list[dict], limit: int, workers: int) -> list[dic
             with lock:
                 slot_q.append(port)
         rec = {**{k: n[k] for k in ("uri", "uid", "host", "port", "name", "security", "type", "sni", "flow")}, **r}
-        rec["usable"] = bool(r["ok_google"] and r["ok_youtube"])
+        rec["usable"] = bool(r["ok_google"] and r["ok_youtube"] and r["ok_twitter"])
         return rec
 
     t0 = time.time()
@@ -360,10 +414,10 @@ def run_checks(sb: str, nodes: list[dict], limit: int, workers: int) -> list[dic
                 results.append(rec)
             print(f"[{done}/{len(cand)}] " + (f"{'OK ' if rec and rec['usable'] else '-- '} "
                   f"{rec['host']}:{rec['port']} g={rec.get('google_ms')} y={rec.get('youtube_ms')} "
-                  f"spd={rec.get('speed_mbps')} {rec['security']}/{rec['type']}" if rec else "skip"), flush=True)
+                  f"t={rec.get('twitter_ms')} spd={rec.get('speed_mbps')} {rec['security']}/{rec['type']}" if rec else "skip"), flush=True)
     results.sort(key=lambda r: (0 if r["usable"] else 1,
                                 (r.get("youtube_ms") or 9e9) + (r.get("google_ms") or 9e9)))
-    print(f"检测完成：{len(results)} 个节点，{sum(1 for r in results if r['usable'])} 个 Google+YouTube 均可用，耗时 {time.time()-t0:.0f}s", flush=True)
+    print(f"检测完成：{len(results)} 个节点，{sum(1 for r in results if r['usable'])} 个 Google+YouTube+Twitter 均可用，耗时 {time.time()-t0:.0f}s", flush=True)
     return results
 
 
@@ -498,7 +552,9 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
             "security": n.get("security", ""), "type": n.get("type", ""),
             "uri": uri,
             "ok_google": bool(n.get("ok_google")), "ok_youtube": bool(n.get("ok_youtube")),
+            "ok_twitter": bool(n.get("ok_twitter")),
             "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
+            "twitter_ms": n.get("twitter_ms"),
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
             "usable": bool(n.get("usable")),
         })
@@ -528,8 +584,10 @@ def report_to_worker(data: dict, url: str = "https://mf.share1223.loc.cc/api/sin
             "tested": data["tested"],
             "usable": data["usable"],
             "nodes": [
-                {"host": n["host"], "port": n["port"], "ok_google": n["ok_google"], "ok_youtube": n["ok_youtube"],
+                {"host": n["host"], "port": n["port"], "ok_google": n["ok_google"],
+                 "ok_youtube": n["ok_youtube"], "ok_twitter": n.get("ok_twitter", True),
                  "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
+                 "twitter_ms": n.get("twitter_ms"),
                  "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip")}
                 for n in data["nodes"] if n["ok_google"] and n["ok_youtube"]
             ],
@@ -550,6 +608,7 @@ def main():
     ap.add_argument("--no-report", action="store_true", help="不把结果回传给 mf.share1223.loc.cc")
     ap.add_argument("--save-cache", action="store_true", help="把抓到的节点列表存到 out.cache.json 供下次 --cache 复用")
     ap.add_argument("--web-out", default=r"D:/研究/mf-nodes/public/e2e.json", help="前端可直接 fetch 的端到端结果 JSON 路径")
+    ap.add_argument("--no-prev", action="store_true", help="不合并上一批在线仍可用的节点（默认会保留还活着的旧节点）")
     args = ap.parse_args()
 
     if not os.path.exists(args.singbox):
@@ -558,6 +617,12 @@ def main():
     print("1) 抓取公开订阅源 …")
     nodes, nsrc, nok = load_nodes(args.cache, args.origin)
     print(f"   源站 {nok}/{nsrc} 可用，去重后 {len(nodes)} 个 VLESS 节点")
+    if not args.no_prev:
+        prev = load_previous_usable()
+        if prev:
+            before = len(nodes)
+            nodes = merge_previous(nodes, prev)
+            print(f"   合并上一批 {len(prev)} 个可用节点（新增 {len(nodes)-before} 个，排在前面优先重测）")
     if args.save_cache:
         cp = os.path.splitext(args.out)[0] + ".cache.json"
         json.dump({"nodes": nodes, "sources_ok": nok, "sources_total": nsrc}, open(cp, "w", encoding="utf-8"), ensure_ascii=False)

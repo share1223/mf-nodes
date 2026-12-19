@@ -116,7 +116,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .copy:hover{color:var(--fg);border-color:rgba(79,140,255,.5);background:rgba(79,140,255,.08)}
 .e2epill{font-size:11px;padding:3px 8px;border-radius:99px;color:#cfe0ff;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.34);white-space:nowrap;flex:0 0 auto}
 .e2e-detail{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--fg3);margin-top:3px;flex-wrap:wrap}
-.e2e-detail .g,.e2e-detail .y{color:var(--ok);font-variant-numeric:tabular-nums}
+.e2e-detail .g,.e2e-detail .y,.e2e-detail .t{color:var(--ok);font-variant-numeric:tabular-nums}
 .e2e-detail .sp{color:var(--acc)}
 .e2e-detail .ip{color:var(--fg3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .e2e-detail .sep{opacity:.4}
@@ -206,7 +206,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <section class="hero">
     <div class="hero-copy">
       <h2>只展示真实能用的节点</h2>
-      <p>每个节点都用 <b style="color:#cfe0ff">sing-box</b> 真实访问 Google / YouTube 验证，记录延迟、出口 IP 与测速；后台每 30 分钟自动重测。点「生成并导出」得到 vless:// 链接和 txt 订阅文件，直接导入客户端。</p>
+      <p>每个节点都用 <b style="color:#cfe0ff">sing-box</b> 真实访问 Google / YouTube / X(Twitter) 验证，三者全通才展示，记录延迟、出口 IP 与测速；后台每 30 分钟自动重测，上一批仍可用的节点会保留。点「生成并导出」得到 vless:// 链接和 txt 订阅文件，直接导入客户端。</p>
       <div class="progress" id="progress"><i></i></div>
       <div class="status" id="status">正在加载端到端实测结果…</div>
     </div>
@@ -228,7 +228,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
   <section class="kpis">
     <div class="kpi"><div class="k">实测节点</div><div class="v" id="kTested">—</div><div class="spark" id="kTestedSub">本轮端到端检测</div></div>
-    <div class="kpi ok"><div class="k">端到端可用</div><div class="v" id="kE2E">—</div><div class="spark" id="kE2ESub">Google+YouTube 均通</div></div>
+    <div class="kpi ok"><div class="k">端到端可用</div><div class="v" id="kE2E">—</div><div class="spark" id="kE2ESub">Google/YouTube/X 均通</div></div>
     <div class="kpi blue"><div class="k">最快 Google</div><div class="v" id="kFast">—</div><div class="spark" id="kFastSub">端到端实测延迟</div></div>
     <div class="kpi"><div class="k">平均延迟</div><div class="v" id="kAvg">—</div><div class="spark" id="kAvgSub">可用节点 Google</div></div>
     <div class="kpi warn"><div class="k">平均测速</div><div class="v" id="kSpd">—</div><div class="spark" id="kSpdSub">可用节点下载</div></div>
@@ -256,7 +256,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <b>说明</b>
     <ol>
       <li>节点来自 GitHub 公开订阅源，请勿用于登录网银/邮箱等重要账号。</li>
-      <li>每个节点均由 <b>sing-box</b> 真实访问 Google / YouTube 验证，显示延迟、出口 IP 与测速；后台每 30 分钟自动重测并更新本页。</li>
+      <li>每个节点均由 <b>sing-box</b> 真实访问 Google / YouTube / X(Twitter) 验证，三者全通才展示，显示延迟、出口 IP 与测速；后台每 30 分钟自动重测并更新本页，上一批仍可用的节点会保留。</li>
       <li>生成的 vless:// 链接是完整配置：可整段复制导入客户端、下载 txt 订阅文件，或点「生成二维码」直接扫码导入（支持多节点切换）。</li>
     </ol>
   </div>
@@ -376,6 +376,7 @@ function renderList() {
     const parts = [];
     if (e.google_ms != null) parts.push(`<span class="g">G ${fmtMs(e.google_ms)}</span>`);
     if (e.youtube_ms != null) parts.push(`<span class="y">YT ${fmtMs(e.youtube_ms)}</span>`);
+    if (e.twitter_ms != null) parts.push(`<span class="t">X ${fmtMs(e.twitter_ms)}</span>`);
     if (e.speed_mbps != null) parts.push(`<span class="sp">${e.speed_mbps} Mb/s</span>`);
     if (e.exit_ip) parts.push(`<span class="ip">${esc(e.exit_ip)}</span>`);
     return `<div class="row${sel}" data-key="${esc(n.key)}">
@@ -444,7 +445,7 @@ async function loadE2E() {
     renderKPIs();
     renderList();
     const n = usableNodes().length;
-    $("status").innerHTML = `<b>已载入</b>：${data.tested} 个节点中 ${n} 个可真实访问 Google + YouTube（${e2eTime(data.generated_at)}）。后台每 30 分钟自动重测。`;
+    $("status").innerHTML = `<b>已载入</b>：${data.tested} 个节点中 ${n} 个可真实访问 Google + YouTube + X（${e2eTime(data.generated_at)}）。后台每 30 分钟自动重测。`;
     toast("已载入 " + n + " 个端到端可用节点");
   } catch (e) {
     $("status").innerHTML = "<b>加载失败</b>：" + esc(e.message);
