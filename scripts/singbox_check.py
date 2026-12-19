@@ -659,16 +659,16 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
     """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
 
     可用节点编号 share1223-1 .. share1223-N 的顺序：
-      1) 本轮新抓取实测通过的节点排在最前，上一批保留下来的旧节点排在后面；
-      2) 同一组内按 Google 延迟升序（延迟最低的排第一，share1223-1 即延迟最低的新节点）；
-      3) 延迟相同再按速度降序；再按 host 稳定排序。
+      1) 按国内延迟（cn_ms，Globalping 大陆 probe 实测）升序 —— 国内延迟最低的排第一；
+      2) 国内不可达（cn_ms 为空）的排最后；
+      3) 国内延迟相同：本轮新节点优先于上一批旧节点，再按速度降序、host 稳定排序。
     筛选门槛：只有 Google + YouTube + X(Twitter) 三者全通的节点才进入 usable。
     并同步改写 vless:// 链接的 fragment，使导出/导入客户端后的备注一致。
     """
     usable = [n for n in data["nodes"] if n.get("usable")]
 
-    def _lat(n):
-        v = n.get("google_ms")
+    def _cn(n):
+        v = n.get("cn_ms")
         return v if isinstance(v, (int, float)) else 1e15
 
     def _spd(n):
@@ -676,7 +676,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
         return v if isinstance(v, (int, float)) else 0.0
 
     def _sort_key(n):
-        return (1 if n.get("_prev") else 0, _lat(n), -_spd(n), n.get("host", ""))
+        return (_cn(n), 1 if n.get("_prev") else 0, -_spd(n), n.get("host", ""))
 
     labels = {}
     for i, n in enumerate(sorted(usable, key=_sort_key), 1):
@@ -702,8 +702,6 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
             "uri": uri,
             "ok_google": bool(n.get("ok_google")), "ok_youtube": bool(n.get("ok_youtube")),
             "ok_twitter": bool(n.get("ok_twitter")),
-            "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
-            "twitter_ms": n.get("twitter_ms"),
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
             "cn_ms": n.get("cn_ms"),
             "is_new": not bool(n.get("_prev")),

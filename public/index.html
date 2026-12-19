@@ -298,8 +298,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <section class="kpis">
     <div class="kpi"><div class="k">实测节点</div><div class="v" id="kTested">—</div><div class="spark" id="kTestedSub">本轮端到端检测</div></div>
     <div class="kpi ok"><div class="k">端到端可用</div><div class="v" id="kE2E">—</div><div class="spark" id="kE2ESub">Google/YouTube/X 均通</div></div>
-    <div class="kpi blue"><div class="k">最快 Google</div><div class="v" id="kFast">—</div><div class="spark" id="kFastSub">端到端实测延迟</div></div>
-    <div class="kpi"><div class="k">平均延迟</div><div class="v" id="kAvg">—</div><div class="spark" id="kAvgSub">可用节点 Google</div></div>
+    <div class="kpi blue"><div class="k">最快国内</div><div class="v" id="kFast">—</div><div class="spark" id="kFastSub">国内实测延迟</div></div>
+    <div class="kpi"><div class="k">平均延迟</div><div class="v" id="kAvg">—</div><div class="spark" id="kAvgSub">可用节点国内延迟</div></div>
     <div class="kpi warn"><div class="k">平均测速</div><div class="v" id="kSpd">—</div><div class="spark" id="kSpdSub">可用节点下载</div></div>
   </section>
 
@@ -307,12 +307,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <h3>端到端可用节点</h3>
     <span class="count" id="listCount"></span>
     <select class="fsel sortsel" id="sortBy" title="排序方式">
-      <option value="default">新节点优先 · 延迟最低</option>
+      <option value="default">国内延迟 · 最低优先</option>
       <option value="speed">速度降序</option>
-      <option value="google">Google 延迟</option>
-      <option value="youtube">YouTube 延迟</option>
-      <option value="twitter">X 延迟</option>
-      <option value="cn">国内延迟</option>
     </select>
     <span class="fresh" id="freshBadge" title="本轮端到端实测时间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
     <div class="spacer"></div>
@@ -332,12 +328,12 @@ button:disabled{opacity:.42;cursor:not-allowed}
       <div class="fchips" id="protoChips"></div>
     </div>
     <div class="fgroup">
-      <span class="fg-label">Google 延迟</span>
+      <span class="fg-label">国内延迟</span>
       <select class="fsel" id="latRange">
         <option value="">全部</option>
-        <option value="lt1000">&lt; 1 秒</option>
+        <option value="lt300">&lt; 300ms</option>
         <option value="lt500">&lt; 500ms</option>
-        <option value="gt1000">&gt; 1 秒</option>
+        <option value="gt500">&gt; 500ms</option>
       </select>
     </div>
     <div class="fgroup">
@@ -460,10 +456,10 @@ function renderKPIs() {
   $("kE2E").textContent = usable.length;
   $("kE2ESub").textContent = "共实测 " + (e2e.tested || 0) + " 个";
 
-  const gls = usable.map(n => n.google_ms).filter(v => v != null).sort((a, b) => a - b);
+  const gls = usable.map(n => n.cn_ms).filter(v => v != null).sort((a, b) => a - b);
   const fastest = gls[0];
   $("kFast").innerHTML = fastest != null ? fmtMs(fastest) : "—";
-  $("kFastSub").textContent = "Google 实测延迟";
+  $("kFastSub").textContent = "国内实测延迟";
   const avg = gls.length ? Math.round(gls.reduce((a, b) => a + b, 0) / gls.length) : null;
   $("kAvg").innerHTML = avg != null ? fmtMs(avg) : "—";
   const spds = usable.map(n => n.speed_mbps).filter(v => v != null);
@@ -499,21 +495,18 @@ function renderList() {
   }
   // 仅显示国内（本机）TCP 可达的节点
   if (state.filters.cnOnly) nodes = nodes.filter(n => n.e2e && n.e2e.cn_ms != null);
-  // 延迟筛选（Google）
+  // 国内延迟筛选（cn_ms）
   const lat = state.filters.lat;
-  if (lat === "lt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) < 1000);
-  else if (lat === "lt500") nodes = nodes.filter(n => (n.e2e.google_ms || 0) < 500);
-  else if (lat === "gt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) >= 1000);
+  const cnOf = (n) => { const v = n.e2e && n.e2e.cn_ms; return typeof v === "number" ? v : null; };
+  if (lat === "lt300") nodes = nodes.filter(n => { const v = cnOf(n); return v != null && v < 300; });
+  else if (lat === "lt500") nodes = nodes.filter(n => { const v = cnOf(n); return v != null && v < 500; });
+  else if (lat === "gt500") nodes = nodes.filter(n => { const v = cnOf(n); return v != null && v >= 500; });
   // 默认按编号升序：share1223-1 是本轮延迟最低的新节点，新节点整体排在上一批保留的旧节点之前
   const numOf = (n) => { const m = /share1223-(\d+)/.exec(n.name || ""); return m ? parseInt(m[1], 10) : 1e9; };
-  const gv = (n, f) => { const v = n.e2e && n.e2e[f]; return typeof v === "number" ? v : 9e9; };
+  const cnKey = (n) => { const v = n.e2e && n.e2e.cn_ms; return typeof v === "number" ? v : 9e9; };
   const cmp = {
-    default: (a, b) => numOf(a) - numOf(b),
+    default: (a, b) => (cnKey(a) - cnKey(b)) || (numOf(a) - numOf(b)),
     speed:   (a, b) => (((b.e2e && b.e2e.speed_mbps) || 0) - ((a.e2e && a.e2e.speed_mbps) || 0)) || (numOf(a) - numOf(b)),
-    google:  (a, b) => gv(a, "google_ms") - gv(b, "google_ms") || (numOf(a) - numOf(b)),
-    youtube: (a, b) => gv(a, "youtube_ms") - gv(b, "youtube_ms") || (numOf(a) - numOf(b)),
-    twitter: (a, b) => gv(a, "twitter_ms") - gv(b, "twitter_ms") || (numOf(a) - numOf(b)),
-    cn:      (a, b) => ((a.e2e && a.e2e.cn_ms != null ? a.e2e.cn_ms : 9e9) - (b.e2e && b.e2e.cn_ms != null ? b.e2e.cn_ms : 9e9)) || (numOf(a) - numOf(b)),
   };
   nodes.sort(cmp[state.sort] || cmp.default);
   const maxSpd = Math.max(0.01, ...nodes.map(n => (n.e2e && n.e2e.speed_mbps) || 0));
@@ -547,9 +540,6 @@ function renderList() {
     const proto = (n.security || "none") + "/" + (n.type || "tcp");
     const e = n.e2e;
     const parts = [];
-    if (e.google_ms != null) parts.push(`<span class="g">G ${fmtMs(e.google_ms)}</span>`);
-    if (e.youtube_ms != null) parts.push(`<span class="y">YT ${fmtMs(e.youtube_ms)}</span>`);
-    if (e.twitter_ms != null) parts.push(`<span class="t">X ${fmtMs(e.twitter_ms)}</span>`);
     if (state.e2e && state.e2e.cn_at) {
       parts.push(e.cn_ms != null
         ? `<span class="cn">CN ${fmtMs(e.cn_ms)}</span>`
@@ -568,7 +558,7 @@ function renderList() {
         <div class="meta">${esc(proto)} · ${esc(n.host)}:${n.port}</div>
         <div class="e2e-detail">${parts.join('<span class="sep">·</span>')}</div>
       </div>
-      <span class="tcp">${e.google_ms != null ? fmtMs(e.google_ms) : "—"}</span>
+      <span class="tcp">${e.cn_ms != null ? fmtMs(e.cn_ms) : "—"}</span>
     </div>`;
   }).join("");
   box.querySelectorAll(".row").forEach(el => {
