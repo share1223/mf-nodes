@@ -65,11 +65,6 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .btn-sm{padding:8px 13px;font-size:12.5px;border-radius:10px}
 .hero-note{font-size:12px;color:var(--fg3);line-height:1.6}
 .hero-note b{color:var(--fg2);font-weight:600}
-.hero-desc p{margin:0;color:var(--fg2);font-size:13.5px;line-height:1.75;max-width:640px}
-.desc-toggle{display:none;margin-top:8px;padding:0;background:transparent;border:0;color:var(--acc);font-size:12px;font-weight:600;cursor:pointer;align-items:center;gap:4px}
-.desc-toggle:hover{filter:brightness(1.15)}
-.desc-toggle svg{width:12px;height:12px;transition:transform .2s}
-.desc-toggle.open svg{transform:rotate(180deg)}
 
 /* progress bar */
 .progress{height:3px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:14px;display:none}
@@ -203,9 +198,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   .brand h1{font-size:16px}
   .brand .sub{font-size:11px}
   .hero{padding:16px 16px;gap:12px}
-  .hero-copy h2{font-size:17px;margin-bottom:6px}
-  .hero-desc.collapsed p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.6}
-  .desc-toggle{display:inline-flex}
+  .hero-copy h2{font-size:17px;margin-bottom:12px}
   .status{margin-top:8px}
   /* KPI 横向滚动，5 个卡片单行，省下 2 行高度让节点更早出现 */
   .kpis{display:flex;overflow-x:auto;gap:8px;margin-top:12px;padding-bottom:4px;scrollbar-width:none}
@@ -244,10 +237,6 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <section class="hero">
     <div class="hero-copy">
       <h2>只展示真实能用的节点</h2>
-      <div class="hero-desc collapsed" id="heroDesc">
-        <p>每个节点都用 <b style="color:#cfe0ff">sing-box</b> 真实访问 Google / YouTube / X(Twitter) 验证，三者全通才展示，记录延迟、出口 IP 与测速；后台每 30 分钟自动重测，上一批仍可用的节点会保留。点「生成并导出」得到 vless:// 链接和 txt 订阅文件，直接导入客户端。</p>
-        <button class="desc-toggle" id="descToggle" aria-expanded="false"><span>展开说明</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-      </div>
       <div class="progress" id="progress"><i></i></div>
       <div class="status" id="status">正在加载端到端实测结果…</div>
     </div>
@@ -535,14 +524,6 @@ $("fabCopy").addEventListener("click", async () => {
 });
 $("fabClear").addEventListener("click", () => { state.selected = new Set(); renderList(); });
 $("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); renderList(); });
-$("descToggle").addEventListener("click", () => {
-  const box = $("heroDesc"), btn = $("descToggle");
-  const isCollapsed = box.classList.contains("collapsed");
-  box.classList.toggle("collapsed", !isCollapsed);
-  btn.classList.toggle("open", isCollapsed);
-  btn.setAttribute("aria-expanded", isCollapsed ? "true" : "false");
-  btn.querySelector("span").textContent = isCollapsed ? "收起说明" : "展开说明";
-});
 
 /* ---------- QR: 扫码导入节点 ---------- */
 const qrState = { nodes: [], idx: 0 };
