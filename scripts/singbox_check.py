@@ -662,10 +662,18 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
       1) 按国内延迟（cn_ms，Globalping 大陆 probe 实测）升序 —— 国内延迟最低的排第一；
       2) 国内不可达（cn_ms 为空）的排最后；
       3) 国内延迟相同：本轮新节点优先于上一批旧节点，再按速度降序、host 稳定排序。
-    筛选门槛：只有 Google + YouTube + X(Twitter) 三者全通的节点才进入 usable。
+    筛选门槛（全部满足才进入 usable）：
+      1) Google + YouTube + X(Twitter) 三者全通；
+      2) 有国内延迟 cn_ms（Globalping 大陆 probe 实测到）；
+      3) 有速度 speed_mbps（测速成功）。
+    没有延迟或没有速度的节点直接淘汰（不编号、不展示）。
     并同步改写 vless:// 链接的 fragment，使导出/导入客户端后的备注一致。
     """
-    usable = [n for n in data["nodes"] if n.get("usable")]
+    def _has_num(v):
+        return isinstance(v, (int, float)) and v == v
+
+    usable = [n for n in data["nodes"]
+              if n.get("usable") and _has_num(n.get("cn_ms")) and _has_num(n.get("speed_mbps"))]
 
     def _cn(n):
         v = n.get("cn_ms")
@@ -705,7 +713,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
             "cn_ms": n.get("cn_ms"),
             "is_new": not bool(n.get("_prev")),
-            "usable": bool(n.get("usable")),
+            "usable": bool(label) and bool(n.get("usable")),
         })
     # 数组本身按备注数字排序：share1223-1、2、3…（不可用节点排最后）
     def _num(node):
@@ -718,7 +726,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
         "generated_at": data["generated_at"],
         "cn_at": data.get("cn_at"),
         "tested": data["tested"],
-        "usable": data["usable"],
+        "usable": len(usable),
         "nodes": nodes,
     }
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)

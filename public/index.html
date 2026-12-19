@@ -444,7 +444,10 @@ function e2eTime(iso) {
 }
 
 function usableNodes() {
-  return ((state.e2e && state.e2e.nodes) || []).filter(n => n.usable);
+  // 只展示：三平台全通 且 有国内延迟 且 有速度 的节点（缺延迟/速度的直接不显示）
+  return ((state.e2e && state.e2e.nodes) || []).filter(n => n.usable
+    && n.cn_ms != null && typeof n.cn_ms === "number"
+    && n.speed_mbps != null && typeof n.speed_mbps === "number");
 }
 
 function renderKPIs() {
