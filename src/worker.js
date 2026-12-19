@@ -467,6 +467,106 @@ async function handleNodes(request, env) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// 登录鉴权（口令 → HMAC 签名会话 Cookie，30 天有效；防匿名抓 /api/nodes）
+//   Worker secrets：SITE_PASSWORD（访问口令）、AUTH_SECRET（HMAC 密钥）
+//   POST /api/login  {password} → Set-Cookie: mf_session=<payload>.<sig>; HttpOnly; Secure; SameSite=Lax
+//   POST /api/logout → 清 Cookie
+//   GET  /api/me     → { authed: bool }
+//   除 /api/login、/api/logout、/api/me、/api/health、/api/dispatch、/api/cn-probe 外，
+//   所有 /api/* 未登录一律 401（x-cron-key == GITHUB_PAT 也放行，供云端脚本用）。
+// ---------------------------------------------------------------------------
+const COOKIE_NAME = "mf_session";
+const SESSION_TTL = 30 * 24 * 3600; // 30 天（秒）
+
+function b64url(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function hmacKey(secret) {
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+}
+
+async function hmacHex(secret, msg) {
+  const key = await hmacKey(secret);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return b64url(sig);
+}
+
+async function signSession(env) {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL;
+  const payload = "v1." + exp;
+  const sig = await hmacHex(env.AUTH_SECRET || "mf-auth-fallback", payload);
+  return payload + "." + sig;
+}
+
+function getCookie(request, name) {
+  const c = request.headers.get("Cookie") || "";
+  const m = c.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
+  return m ? m[1] : "";
+}
+
+async function verifySession(request, env) {
+  let token = getCookie(request, COOKIE_NAME);
+  if (!token) {
+    const ah = request.headers.get("Authorization") || "";
+    if (ah.startsWith("Bearer ")) token = ah.slice(7);
+  }
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts[0] !== "v1") return false;
+  const exp = parseInt(parts[1], 10);
+  if (!exp || exp < Math.floor(Date.now() / 1000)) return false;
+  try {
+    const sig = await hmacHex(env.AUTH_SECRET || "mf-auth-fallback", parts[0] + "." + parts[1]);
+    return sig === parts[2];
+  } catch (e) { return false; }
+}
+
+function safeEqual(a, b) {
+  const ea = new TextEncoder().encode(String(a));
+  const eb = new TextEncoder().encode(String(b));
+  if (ea.length !== eb.length) return false;
+  let d = 0;
+  for (let i = 0; i < ea.length; i++) d |= ea[i] ^ eb[i];
+  return d === 0;
+}
+
+async function handleLogin(request, env) {
+  if (!env.SITE_PASSWORD) return json({ ok: false, error: "未配置访问口令（SITE_PASSWORD）" }, 500);
+  const body = await request.json().catch(() => null);
+  const pw = body && typeof body.password === "string" ? body.password : "";
+  // 防爆破：同 IP 1 小时内失败 ≥10 次则短暂拒绝
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const fk = "auth:fail:" + ip;
+  let fails = 0;
+  try { if (env.CN_KV) { const raw = await env.CN_KV.get(fk); fails = raw ? parseInt(raw, 10) || 0 : 0; } } catch (e) {}
+  if (fails >= 10) return json({ ok: false, error: "尝试过于频繁，请 1 小时后再试" }, 429);
+  if (!safeEqual(pw, env.SITE_PASSWORD)) {
+    try { if (env.CN_KV) await env.CN_KV.put(fk, String(fails + 1), { expirationTtl: 3600 }); } catch (e) {}
+    return json({ ok: false, error: "口令错误" }, 401);
+  }
+  try { if (env.CN_KV && fails) await env.CN_KV.delete(fk); } catch (e) {}
+  const token = await signSession(env);
+  const resp = json({ ok: true, exp: Math.floor(Date.now() / 1000) + SESSION_TTL });
+  const h = new Headers(resp.headers);
+  h.append("Set-Cookie", `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL}`);
+  return new Response(resp.body, { status: 200, headers: h });
+}
+
+function handleLogout() {
+  const h = new Headers({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "Set-Cookie": `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
+  });
+  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: h });
+}
+
 export default {
   async scheduled(event, env, ctx) {
     // 每 30 分钟由 Cloudflare Cron Trigger 调用
@@ -476,6 +576,18 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     try {
+      // ---- 鉴权闸门：/api/* 默认要求已登录（或 x-cron-key == GITHUB_PAT） ----
+      if (url.pathname === "/api/login" && request.method === "POST") return await handleLogin(request, env);
+      if (url.pathname === "/api/logout" && request.method === "POST") return handleLogout();
+      if (url.pathname === "/api/me") return json({ ok: true, authed: await verifySession(request, env) });
+      const publicApi = ["/api/health", "/api/dispatch", "/api/cn-probe"];
+      if (url.pathname.startsWith("/api/") && !publicApi.includes(url.pathname)) {
+        const cronKey = request.headers.get("x-cron-key") || "";
+        const isCron = !!(env.GITHUB_PAT && cronKey === env.GITHUB_PAT);
+        if (!isCron && !(await verifySession(request, env))) {
+          return json({ ok: false, error: "unauthorized", need_login: true }, 401);
+        }
+      }
       if (url.pathname === "/api/scan") return json(await scan());
       if (url.pathname === "/api/singbox" && request.method === "POST") {
         try {

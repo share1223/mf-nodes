@@ -217,6 +217,17 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .notes ol{margin:4px 0 0;padding-left:18px}
 .notes li{margin-bottom:2px}
 
+/* ---------- auth（访问验证浮层） ---------- */
+.authmask{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,8,18,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.authmask.show{display:flex}
+.authcard{width:min(360px,100%);background:var(--bg-soft);border:1px solid var(--acc-soft3);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.55);padding:26px 24px 22px;animation:qrin .22s ease}
+.authcard h3{margin:0 0 6px;font-size:17px;letter-spacing:.3px}
+.authcard p{margin:0 0 16px;color:var(--fg2);font-size:12.5px;line-height:1.6}
+.authcard input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:11px;color:var(--fg);font-size:14px;padding:12px 13px;outline:none;transition:border-color .15s}
+.authcard input:focus{border-color:var(--acc)}
+.authcard .autherr{color:var(--bad);font-size:12px;min-height:18px;margin:8px 2px 10px}
+.authcard button{width:100%;justify-content:center}
+
 /* ---------- toast ---------- */
 .toast{position:fixed;left:50%;top:22px;transform:translate(-50%,-20px);background:#141d36;border:1px solid var(--line);color:var(--fg);font-size:12.5px;padding:10px 16px;border-radius:11px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:all .22s;z-index:20;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -394,6 +405,16 @@ button:disabled{opacity:.42;cursor:not-allowed}
       <button class="btn-ghost btn-sm" id="qrCopy">复制该链接</button>
       <button class="btn-primary btn-sm" id="qrSave">保存二维码</button>
     </div>
+  </div>
+</div>
+
+<div class="authmask" id="authMask">
+  <div class="authcard">
+    <h3>访问验证</h3>
+    <p>请输入访问口令查看节点列表</p>
+    <input type="password" id="authPwd" placeholder="访问口令" autocomplete="current-password">
+    <div class="autherr" id="authErr"></div>
+    <button class="btn-primary" id="authBtn">进入</button>
   </div>
 </div>
 
@@ -606,6 +627,7 @@ async function loadE2E(silent) {
   }
   try {
     const res = await fetch(E2E_API + "?t=" + Date.now(), { cache: "no-store" });
+    if (res.status === 401) { showAuth(); return; }
     if (!res.ok) throw new Error("无法读取节点接口");
     const data = await res.json();
     if (!data.ok) throw new Error("端到端数据无效");
@@ -807,6 +829,39 @@ $("qrSave").addEventListener("click", () => {
   document.body.appendChild(a); a.click(); a.remove();
   toast("二维码已保存为 SVG");
 });
+
+/* ---------- 访问验证（登录鉴权） ---------- */
+function showAuth() {
+  $("authMask").classList.add("show");
+  setTimeout(() => { try { $("authPwd").focus(); } catch (_) {} }, 60);
+}
+function hideAuth() {
+  $("authMask").classList.remove("show");
+  $("authErr").textContent = "";
+  $("authPwd").value = "";
+}
+async function doLogin() {
+  const pwd = $("authPwd").value;
+  if (!pwd) { $("authErr").textContent = "请输入口令"; return; }
+  $("authBtn").disabled = true;
+  $("authErr").textContent = "";
+  try {
+    const r = await fetch("/api/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ password: pwd })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) { hideAuth(); loadE2E(false); }
+    else { $("authErr").textContent = j.error || "口令错误"; }
+  } catch (e) {
+    $("authErr").textContent = "网络错误，请重试";
+  } finally {
+    $("authBtn").disabled = false;
+  }
+}
+$("authBtn").addEventListener("click", doLogin);
+$("authPwd").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
 
 loadE2E();
 </script>

@@ -213,23 +213,45 @@ def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[l
 PREV_E2E_URL = "https://mf.share1223.loc.cc/api/nodes"
 
 
-def load_previous_usable(timeout: int = 20) -> list[dict]:
-    """从线上 e2e.json 读取上一批仍可用的节点，作为本轮候选（保留还活着的旧节点）。
+def _prev_nodes_from(d: dict) -> list[dict]:
+    nodes = []
+    for n in d.get("nodes", []):
+        if n.get("usable") and n.get("uri"):
+            p = parse_vless(n["uri"])
+            if p:
+                nodes.append(p)
+    return nodes
 
-    只取 usable=true 的节点，用其 vless URI 重建节点对象。线上不可达则返回空列表，
-    不影响本轮正常抓源。
+
+def load_previous_usable(timeout: int = 20) -> list[dict]:
+    """读取上一批仍可用的节点，作为本轮候选（保留还活着的旧节点）。
+
+    1) 优先读仓库里的 data/e2e.json —— 云端 workflow 每轮会把最新结果 commit 回仓库，
+       checkout 里就是上一轮的最新数据（不依赖线上接口鉴权）；
+    2) 回退：线上 /api/nodes（带 x-cron-key 时免登录）。
+    都不可用则返回空列表，不影响本轮正常抓源。
     """
+    local = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "e2e.json")
     try:
+        if os.path.exists(local):
+            with open(local, encoding="utf-8") as f:
+                d = json.load(f)
+            nodes = _prev_nodes_from(d)
+            if nodes:
+                return nodes
+    except Exception as e:
+        print(f"   读取本地上一批节点失败（改走线上）：{type(e).__name__}")
+    try:
+        headers = {"User-Agent": UA}
+        k = os.environ.get("NODES_KEY") or ""
+        if k:
+            headers["x-cron-key"] = k
         r = requests.get(PREV_E2E_URL, params={"t": int(time.time())},
-                         headers={"User-Agent": UA}, timeout=timeout)
-        d = r.json()
-        nodes = []
-        for n in d.get("nodes", []):
-            if n.get("usable") and n.get("uri"):
-                p = parse_vless(n["uri"])
-                if p:
-                    nodes.append(p)
-        return nodes
+                         headers=headers, timeout=timeout)
+        if r.status_code == 401:
+            print("   线上 /api/nodes 需要登录（401），跳过保留旧节点")
+            return []
+        return _prev_nodes_from(r.json())
     except Exception as e:
         print(f"   读取上一批可用节点失败（忽略）：{type(e).__name__}")
         return []
