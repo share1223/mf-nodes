@@ -237,7 +237,7 @@ def merge_previous(nodes: list[dict], previous: list[dict]) -> list[dict]:
         k = key(n)
         if k not in seen:
             seen.add(k)
-            merged.append(n)
+            merged.append({**n, "_prev": True})
     return merged + nodes
 
 
@@ -431,6 +431,7 @@ def run_checks(sb: str, nodes: list[dict], limit: int, workers: int) -> list[dic
             with lock:
                 slot_q.append(port)
         rec = {**{k: n[k] for k in ("uri", "uid", "host", "port", "name", "security", "type", "sni", "flow")}, **r}
+        rec["_prev"] = bool(n.get("_prev"))   # True = 上一批保留下来的旧节点
         rec["usable"] = bool(r["ok_google"] and r["ok_youtube"] and r["ok_twitter"])
         return rec
 
@@ -530,30 +531,28 @@ def normalize_client_uri(uri: str, label: str) -> str:
 def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json") -> str:
     """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
 
-    可用节点按访问速度降序编号 share1223-1 .. share1223-N（速度第一优先）：
-    主键 speed_mbps 越高越靠前；速度相同（或缺失）时按 Google 延迟越低越靠前。
-    share1223-1 即速度最快的可用节点。
+    可用节点编号 share1223-1 .. share1223-N 的顺序：
+      1) 本轮新抓取实测通过的节点排在最前，上一批保留下来的旧节点排在后面；
+      2) 同一组内按 Google 延迟升序（延迟最低的排第一，share1223-1 即延迟最低的新节点）；
+      3) 延迟相同再按速度降序；再按 host 稳定排序。
     筛选门槛：只有 Google + YouTube + X(Twitter) 三者全通的节点才进入 usable。
     并同步改写 vless:// 链接的 fragment，使导出/导入客户端后的备注一致。
     """
-    # 只对可用节点编号；按综合质量分（延迟低 + 速度快）降序
     usable = [n for n in data["nodes"] if n.get("usable")]
 
-    def _avg_lat(n):
+    def _lat(n):
         v = n.get("google_ms")
-        return v if isinstance(v, (int, float)) else None
+        return v if isinstance(v, (int, float)) else 1e15
 
     def _spd(n):
         v = n.get("speed_mbps")
         return v if isinstance(v, (int, float)) else 0.0
 
-    # 速度第一优先：按 (速度, -延迟) 排序，速度降序；速度相同则延迟低者靠前
     def _sort_key(n):
-        lat = _avg_lat(n)
-        return (_spd(n), -(lat if lat is not None else 1e15))
+        return (1 if n.get("_prev") else 0, _lat(n), -_spd(n), n.get("host", ""))
 
     labels = {}
-    for i, n in enumerate(sorted(usable, key=_sort_key, reverse=True), 1):
+    for i, n in enumerate(sorted(usable, key=_sort_key), 1):
         labels[(n["host"], n["port"])] = "share1223-%d" % i
 
     nodes = []
@@ -579,6 +578,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
             "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"),
             "twitter_ms": n.get("twitter_ms"),
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
+            "is_new": not bool(n.get("_prev")),
             "usable": bool(n.get("usable")),
         })
     # 数组本身按备注数字排序：share1223-1、2、3…（不可用节点排最后）

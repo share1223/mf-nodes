@@ -305,6 +305,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <h3>端到端可用节点</h3>
     <span class="count" id="listCount"></span>
     <select class="fsel sortsel" id="sortBy" title="排序方式">
+      <option value="default">新节点优先 · 延迟最低</option>
       <option value="speed">速度降序</option>
       <option value="google">Google 延迟</option>
       <option value="youtube">YouTube 延迟</option>
@@ -403,7 +404,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <script src="/qrcode.min.js"></script>
 <script>
 const E2E_API = "/e2e.json";
-const state = { e2e: null, selected: new Set(), loading: false, q: "", filters: { proto: new Set(), lat: "" }, sort: "speed" };
+const state = { e2e: null, selected: new Set(), loading: false, q: "", filters: { proto: new Set(), lat: "" }, sort: "default" };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -491,16 +492,17 @@ function renderList() {
   if (lat === "lt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) < 1000);
   else if (lat === "lt500") nodes = nodes.filter(n => (n.e2e.google_ms || 0) < 500);
   else if (lat === "gt1000") nodes = nodes.filter(n => (n.e2e.google_ms || 0) >= 1000);
-  // 按备注数字顺序：share1223-1、share1223-2、…（编号即综合质量降序：速度优先 + Google 延迟低；三平台全通才入选）
+  // 默认按编号升序：share1223-1 是本轮延迟最低的新节点，新节点整体排在上一批保留的旧节点之前
   const numOf = (n) => { const m = /share1223-(\d+)/.exec(n.name || ""); return m ? parseInt(m[1], 10) : 1e9; };
   const gv = (n, f) => { const v = n.e2e && n.e2e[f]; return typeof v === "number" ? v : 9e9; };
   const cmp = {
+    default: (a, b) => numOf(a) - numOf(b),
     speed:   (a, b) => (((b.e2e && b.e2e.speed_mbps) || 0) - ((a.e2e && a.e2e.speed_mbps) || 0)) || (numOf(a) - numOf(b)),
     google:  (a, b) => gv(a, "google_ms") - gv(b, "google_ms") || (numOf(a) - numOf(b)),
     youtube: (a, b) => gv(a, "youtube_ms") - gv(b, "youtube_ms") || (numOf(a) - numOf(b)),
     twitter: (a, b) => gv(a, "twitter_ms") - gv(b, "twitter_ms") || (numOf(a) - numOf(b)),
   };
-  nodes.sort(cmp[state.sort] || cmp.speed);
+  nodes.sort(cmp[state.sort] || cmp.default);
   const maxSpd = Math.max(0.01, ...nodes.map(n => (n.e2e && n.e2e.speed_mbps) || 0));
   $("listCount").textContent = "· " + nodes.length + " 个";
   if (state.e2e && state.e2e.generated_at) {
