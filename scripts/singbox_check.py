@@ -973,11 +973,12 @@ def main():
         if usable_res and not args.no_cn_probe:
             print(f"3.5) 中国方向检测（Globalping 大陆 probe ICMP ping，{len(usable_res)} 个可用节点）…", flush=True)
             t_cn = time.time()
-            cn = globalping_cn_probe(usable_res)
+            pn = 2 if len(usable_res) <= 100 else 1   # 可用少时每节点 2 个大陆 probe，提高命中率
+            cn = globalping_cn_probe(usable_res, per_node=pn)
             if not cn:
                 print("   Globalping 无结果（限流/网络），15 秒后重试一次 …", flush=True)
                 time.sleep(15)
-                cn = globalping_cn_probe(usable_res)
+                cn = globalping_cn_probe(usable_res, per_node=pn)
             if len(cn) < max(1, int(len(usable_res) * 0.5)):
                 hist = load_cn_history_cache()
                 added = 0
