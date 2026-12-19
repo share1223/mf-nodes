@@ -390,6 +390,58 @@ def write_report(nodes: list[dict], results: list[dict], sources_ok: int, out: s
     return data
 
 
+def normalize_client_uri(uri: str, label: str) -> str:
+    """把 vless:// 规范化成手机客户端（v2rayNG/Shadowrocket 等）可稳定导入的标准 URI。
+
+    修复扫码导入后不能访问的问题：
+      - ?& 异常前缀 -> 标准 ?
+      - fp=random 等 -> 统一 chrome（Reality 客户端广泛支持）
+      - Reality+tcp 下多余的 host/path -> 清理（避免误判为 HTTP 伪装）
+      - 补 encryption=none（VLESS 规范）
+      - 确保 Reality 必需字段 sni/pbk/sid 存在
+    """
+    m = re.match(r"^vless://([^@]+)@([^:/?#]+):(\d+)(.*)$", uri)
+    if not m:
+        return uri.split("#", 1)[0] + "#" + label
+    uid, host, port, rest = m.group(1), m.group(2), int(m.group(3)), m.group(4)
+    hi = rest.find("#")
+    if hi >= 0:
+        rest = rest[:hi]
+    rest = re.sub(r"^[?&]+", "", rest)
+    q = {}
+    for kv in rest.split("&"):
+        if "=" in kv:
+            k, v = kv.split("=", 1)
+            q[urllib.parse.unquote(k)] = urllib.parse.unquote(v)
+    security = q.get("security", "")
+    net = q.get("type", "tcp") or "tcp"
+    sni = q.get("sni") or q.get("host") or host
+    out = {"encryption": "none", "security": security, "type": net}
+    if security == "reality":
+        out["flow"] = q.get("flow") or "xtls-rprx-vision"
+        out["sni"] = sni
+        out["fp"] = "chrome"          # 客户端兼容：不用 random
+        if q.get("pbk"):
+            out["pbk"] = q["pbk"]
+        if q.get("sid"):
+            out["sid"] = q["sid"]
+    elif security == "tls":
+        out["sni"] = sni
+        out["fp"] = q.get("fp") or "chrome"
+        if q.get("alpn"):
+            out["alpn"] = q["alpn"]
+    if net in ("ws", "httpupgrade", "h2"):
+        out["path"] = q.get("path") or "/"
+        if q.get("host"):
+            out["host"] = q["host"]
+    elif net == "grpc" and q.get("serviceName"):
+        out["serviceName"] = q["serviceName"]
+    order = ["encryption", "flow", "security", "type", "sni", "fp", "pbk", "sid",
+             "alpn", "path", "host", "serviceName"]
+    query = "&".join(f"{k}={urllib.parse.quote(str(out[k]), safe='')}" for k in order if k in out)
+    return f"vless://{uid}@{host}:{port}?{query}#{urllib.parse.quote(label)}"
+
+
 def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json") -> str:
     """把端到端检测结果写成前端可直接 fetch 的静态 JSON（随 Workers Assets 部署）。
 
@@ -411,8 +463,8 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/public/e2e.json"
     for n in data["nodes"]:
         label = labels.get((n["host"], n["port"]))
         if label:
-            # 页面备注 + 导出链接备注统一为 share1223-N
-            uri = n.get("uri", "").split("#", 1)[0] + "#" + label
+            # 页面备注 + 导出链接备注统一为 share1223-N，并规范化成客户端可导入的标准 URI
+            uri = normalize_client_uri(n.get("uri", ""), label)
             name = label
         else:
             uri = n.get("uri", "")

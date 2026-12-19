@@ -149,7 +149,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 @keyframes qrin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 .qrhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .qrhead h3{font-size:16px;font-weight:650;margin:0}
-.qrx{width:30px;height:30px;border:1px solid var(--line);background:#0f1730;color:var(--fg2);border-radius:9px;cursor:pointer;font-size:18px;line-height:1;display:grid;place-items:center}
+.qrx{width:30px;height:30px;padding:0;border:1px solid var(--line);background:#0f1730;color:var(--fg2);border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.qrx svg{display:block;pointer-events:none}
 .qrx:hover{color:var(--fg);border-color:rgba(79,140,255,.5)}
 .qrtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;max-height:74px;overflow:auto}
 .qrtab{font-size:11.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#0f1730;color:var(--fg2);cursor:pointer;white-space:nowrap}
@@ -277,7 +278,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
 <div class="mask" id="qrMask">
   <div class="qrbox" role="dialog" aria-modal="true" aria-label="扫码导入节点">
-    <div class="qrhead"><h3>扫码导入节点</h3><button class="qrx" id="qrClose" aria-label="关闭">×</button></div>
+    <div class="qrhead"><h3>扫码导入节点</h3><button class="qrx" id="qrClose" aria-label="关闭"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <div class="qrtabs" id="qrTabs"></div>
     <div class="qrstage">
       <div class="qrimg" id="qrImg"></div>
