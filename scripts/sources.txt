@@ -129,3 +129,7 @@ https://raw.githubusercontent.com/xyfqzy/free-nodes/main/docs/subscriptions/clas
 https://raw.githubusercontent.com/Pawdroid/Free-servers/main/static/sub_ar
 https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/clash.yaml
 https://raw.githubusercontent.com/SoliSpirit/SolVPN/main/Countrys/Germany.txt
+https://raw.githubusercontent.com/LalatinaHub/LatinaSub/main/result/sub
+https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/v2ray.txt
+https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.txt
+https://raw.githubusercontent.com/Elmoshy/aenet-subs/main/subs.txt
