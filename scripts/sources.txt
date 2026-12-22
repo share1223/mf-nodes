@@ -133,3 +133,6 @@ https://raw.githubusercontent.com/LalatinaHub/LatinaSub/main/result/sub
 https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/v2ray.txt
 https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.txt
 https://raw.githubusercontent.com/Elmoshy/aenet-subs/main/subs.txt
+https://raw.githubusercontent.com/twj0/subseek/master/data/github/2025/12/27/sub_github.txt
+https://raw.githubusercontent.com/shifeiquan520/shifeiquan3/main/output/base64.txt
+https://sub.6rguyesfdhvbz.uk/api/v1/client/subscribe?token=5e8d5894b38ff189698c0c0975c77cac
