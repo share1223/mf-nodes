@@ -140,7 +140,7 @@ def main() -> int:
         if len(added) >= args.max_add:
             break
         checked_repos += 1
-        if checked_repos > 15:
+        if checked_repos > 20:
             break
         br = meta["branch"]
         tree = gh_get(f"/repos/{repo}/git/trees/{urllib.parse.quote(br)}?recursive=1", token, timeout=30)
@@ -148,7 +148,24 @@ def main() -> int:
             continue
         paths = [x["path"] for x in (tree.get("tree") or []) if x.get("type") == "blob"
                  and 500 < (x.get("size") or 0) < 2_500_000]
-        cands = [p for p in paths if any(k in p.lower() for k in CAND_KEYS) and p.count("/") <= 2][:4]
+
+        def _score(p):
+            pl = p.lower()
+            base = pl.split("/")[-1]
+            if any(b in base for b in ("readme", "license", "package", ".py", ".md", ".js", ".sh", ".ts", ".go")):
+                return -1
+            sc = 0
+            for k, w in (("sub", 5), ("vless", 4), ("v2ray", 4), ("all", 3), ("best", 3),
+                         ("node", 2), ("clash", 1), ("base64", 2)):
+                if k in pl:
+                    sc += w
+            if pl.endswith((".txt", ".yaml", ".yml", ".json", "")):
+                sc += 2
+            if p.count("/") <= 2:
+                sc += 1
+            return sc
+
+        cands = [p for p in sorted(paths, key=lambda p: (-_score(p), len(p))) if _score(p) > 0][:4]
         repo_added = 0
         for path in cands:
             if len(added) >= args.max_add:
@@ -176,7 +193,7 @@ def main() -> int:
     elif added:
         print(f"discover: 共发现 {len(added)} 个可用新源（--dry 未写入）", flush=True)
     else:
-        print("discover: 本轮没有发现可用新源", flush=True)
+        print(f"discover: 本轮没有发现可用新源（扫描 {checked_repos} 仓）", flush=True)
     return 0
 
 
