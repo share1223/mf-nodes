@@ -831,6 +831,103 @@ def globalping_cn_probe(nodes: list[dict], per_node: int = 1, workers: int = 8,
     return out
 
 
+def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 30):
+    """Globalping 中国大陆 probe 对 host:port 做一次 HTTP(S) 探测。
+
+    返回 (tcp_ok, detail, err)：
+      - tcp_ok=True  ：TCP 三次握手完成（timings.tcp 有值，或请求 finished）；
+      - tcp_ok=False ：TCP 阶段超时/被重置（"timed out while establishing the TCP connection"）；
+      - tcp_ok=None  ：限流/接口异常，未知（调用方不得据此剔除节点）。
+    """
+    headers = {"Content-Type": "application/json", "Accept": "application/json",
+               "User-Agent": "mf-nodes-cn-probe"}
+    try:
+        body = {
+            "type": "http", "target": host,
+            "locations": [{"magic": "China"}], "limit": 1,
+            "measurementOptions": {"protocol": proto, "port": port},
+        }
+        r = requests.post(GLOBALPING_API, json=body, headers=headers, timeout=15)
+        if r.status_code == 429:
+            return None, "", "429"
+        if r.status_code not in (200, 202):
+            return None, "", f"http{r.status_code}"
+        mid = (r.json() or {}).get("id")
+        if not mid:
+            return None, "", "no-id"
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            time.sleep(1.5)
+            q = requests.get(f"{GLOBALPING_API}/{mid}", headers=headers, timeout=15)
+            if q.status_code != 200:
+                continue
+            m = q.json() or {}
+            if m.get("status") == "in-progress":
+                continue
+            results = m.get("results") or []
+            if not results:
+                return None, "", "no-result"
+            tcp_ok = False
+            detail = ""
+            for it in results:
+                res = it.get("result") or {}
+                tm = res.get("timings") or {}
+                if res.get("status") == "finished" or isinstance(tm.get("tcp"), (int, float)):
+                    tcp_ok = True
+                detail = (res.get("rawOutput") or "")[:160]
+            return tcp_ok, detail, ""
+        return None, "", "timeout"
+    except Exception as e:
+        return None, "", type(e).__name__
+
+
+def globalping_cn_reach_probe(nodes: list[dict], workers: int = 8) -> dict:
+    """国内可达性二次校验（Globalping 中国大陆 probe）：
+      1) tcp_ok：直连节点 host:port 的 TCP 是否真的能从国内建立（ICMP ping 通 ≠ TCP 通，
+         GFW 经常只墙端口/TCP 握手，ping 照样有延迟）；
+      2) sni_ok：security=tls 且 SNI 是域名时不等于节点 host 的节点，再探测「节点 port 上这个 SNI 域名」
+         在国内能否完成 TCP+TLS 握手（例如 workers.dev 这类 SNI 被阻断的域名，境外检测全通、国内必失败）。
+    返回 {"host:port": {"tcp_ok": True/False/None, "sni_ok": True/False/None}}；None 表示未知（不剔除）。
+    """
+    if not nodes:
+        return {}
+    import concurrent.futures as _cf
+
+    def one(n):
+        key = f'{n["host"]}:{n["port"]}'
+        out = {"tcp_ok": None, "sni_ok": None}
+        tcp_ok, detail, err = _gp_http_probe(n["host"], int(n["port"]), "HTTPS")
+        out["tcp_ok"] = tcp_ok
+        if tcp_ok is False:
+            out["_detail"] = detail
+            out["_err"] = err
+            return key, out
+        # SNI 域名视角：仅对 tls 且 sni 是与 host 不同的域名做
+        uri = n.get("uri", "")
+        sni = q(uri, "sni") or n.get("sni") or ""
+        sec = n.get("security", "")
+        if sec == "tls" and sni and sni != n["host"] and not re.match(r"^\d+\.\d+\.\d+\.\d+$", sni):
+            sni_ok, sdetail, serr = _gp_http_probe(sni, int(n["port"]), "HTTPS")
+            out["sni_ok"] = sni_ok
+            if sni_ok is False:
+                out["_sni_detail"] = sdetail
+                out["_sni_err"] = serr
+        return key, out
+
+    res = {}
+    errs = {}
+    with _cf.ThreadPoolExecutor(max_workers=workers) as ex:
+        for key, v in ex.map(one, nodes):
+            res[key] = v
+            if v.get("_err"):
+                errs[v["_err"]] = errs.get(v["_err"], 0) + 1
+            if v.get("_sni_err"):
+                errs[v["_sni_err"]] = errs.get(v["_sni_err"], 0) + 1
+    if errs:
+        print("   国内 TCP/TLS 探测未得结果原因统计：", errs, flush=True)
+    return res
+
+
 def load_cn_history_cache(max_commits: int = 15) -> dict:
     """收集 host:port -> cn_ms 作为 Globalping 失败兜底：当前 data/e2e.json + 近期 git 历史版本。"""
     cache = {}
@@ -885,6 +982,8 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
 
     base = [n for n in data["nodes"]
             if n.get("usable") and _has_num(n.get("cn_ms")) and _has_num(n.get("speed_mbps"))]
+    # 国内 TCP/TLS 实测不可达（被墙）的节点剔除：只有明确 False 才剔除，None（未探测/限流）保留
+    base = [n for n in base if n.get("cn_tcp_ok") is not False and n.get("cn_sni_ok") is not False]
     FAST_SPEED_MIN, FAST_CN_MAX = 1.0, 300.0
     usable = [n for n in base if n["speed_mbps"] >= FAST_SPEED_MIN and n["cn_ms"] <= FAST_CN_MAX]
     if not usable:
@@ -929,6 +1028,8 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
             "ok_twitter": bool(n.get("ok_twitter")),
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
             "cn_ms": n.get("cn_ms"),
+            "cn_tcp_ok": n.get("cn_tcp_ok"),
+            "cn_sni_ok": n.get("cn_sni_ok"),
             "is_new": not bool(n.get("_prev")),
             "usable": bool(label) and bool(n.get("usable")),
         })
@@ -1052,6 +1153,24 @@ def main():
                     print(f"   Globalping 结果偏少（{len(cn)-added}），从历史缓存沿用国内延迟 {added} 个", flush=True)
             for r in usable_res:
                 r["cn_ms"] = cn.get(f'{r["host"]}:{r["port"]}')
+            # 3.6 国内 TCP/TLS 可达性校验：ICMP ping 通 ≠ 国内 TCP/TLS 通（被墙的节点只会在境外检测「全通」）
+            reach_cand = [r for r in usable_res
+                          if isinstance(r.get("cn_ms"), (int, float)) and r["cn_ms"] <= 400.0
+                          and isinstance(r.get("speed_mbps"), (int, float))]
+            if reach_cand:
+                print(f"3.6) 国内 TCP/TLS 可达性校验（Globalping 大陆 probe，{len(reach_cand)} 个候选）…", flush=True)
+                t_rc = time.time()
+                reach = globalping_cn_reach_probe(reach_cand)
+                blocked = 0
+                for r in reach_cand:
+                    v = reach.get(f'{r["host"]}:{r["port"]}') or {}
+                    r["cn_tcp_ok"] = v.get("tcp_ok")
+                    r["cn_sni_ok"] = v.get("sni_ok")
+                    if r["cn_tcp_ok"] is False or r["cn_sni_ok"] is False:
+                        blocked += 1
+                        why = "TCP 不通" if r["cn_tcp_ok"] is False else "SNI 域名被阻断"
+                        print(f'   剔除 {r["host"]}:{r["port"]}（国内{why}）', flush=True)
+                print(f"   国内 TCP/TLS 可达 {len(reach_cand)-blocked}/{len(reach_cand)} 个，剔除 {blocked} 个，耗时 {time.time()-t_rc:.0f}s", flush=True)
             data["cn_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             print(f"   国内可达 {len(cn)}/{len(usable_res)} 个，耗时 {time.time()-t_cn:.0f}s", flush=True)
         wp = write_web_data(data, args.web_out)
