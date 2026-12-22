@@ -136,3 +136,5 @@ https://raw.githubusercontent.com/Elmoshy/aenet-subs/main/subs.txt
 https://raw.githubusercontent.com/twj0/subseek/master/data/github/2025/12/27/sub_github.txt
 https://raw.githubusercontent.com/shifeiquan520/shifeiquan3/main/output/base64.txt
 https://sub.6rguyesfdhvbz.uk/api/v1/client/subscribe?token=5e8d5894b38ff189698c0c0975c77cac
+https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt
+https://raw.githubusercontent.com/elvisl8/sub-collector/main/out/merged-v2ray.txt
