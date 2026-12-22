@@ -459,7 +459,8 @@ def build_singbox_config(node: dict, mixed_port: int) -> dict:
         "server": node["host"], "server_port": node["port"], "uuid": node["uid"],
     }
     flow = q(uri, "flow") or node.get("flow", "")
-    if flow:
+    if flow and net in ("tcp", "raw", ""):
+        # xtls-rprx-vision 只能配 tcp/raw；ws/httpupgrade/grpc 等传输层带 flow 会初始化失败
         out["flow"] = flow
 
     if security == "reality":
@@ -727,7 +728,10 @@ def normalize_client_uri(uri: str, label: str) -> str:
     sni = q.get("sni") or q.get("host") or host
     out = {"encryption": "none", "security": security, "type": net}
     if security == "reality":
-        out["flow"] = q.get("flow") or "xtls-rprx-vision"
+        # xtls-rprx-vision 只能配 tcp/raw 传输；reality+ws/httpupgrade/grpc 时不得注入 flow（否则客户端报
+        # "vision: not a valid supported TLS connection: *v2raywebsocket.WebsocketConn" 直接不能用）
+        if net in ("tcp", "raw", ""):
+            out["flow"] = q.get("flow") or "xtls-rprx-vision"
         out["sni"] = sni
         out["fp"] = "chrome"          # 客户端兼容：不用 random
         if q.get("pbk"):
@@ -834,10 +838,11 @@ def globalping_cn_probe(nodes: list[dict], per_node: int = 1, workers: int = 8,
 def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 30):
     """Globalping 中国大陆 probe 对 host:port 做一次 HTTP(S) 探测。
 
-    返回 (tcp_ok, detail, err)：
+    返回 (tcp_ok, tls_ok, detail, err)：
       - tcp_ok=True  ：TCP 三次握手完成（timings.tcp 有值，或请求 finished）；
+      - tls_ok=True  ：TLS 握手也完成（timings.tls 有值，或请求 finished）；
       - tcp_ok=False ：TCP 阶段超时/被重置（"timed out while establishing the TCP connection"）；
-      - tcp_ok=None  ：限流/接口异常，未知（调用方不得据此剔除节点）。
+      - None         ：限流/接口异常，未知（调用方不得据此剔除节点）。
     """
     headers = {"Content-Type": "application/json", "Accept": "application/json",
                "User-Agent": "mf-nodes-cn-probe"}
@@ -849,12 +854,12 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
         }
         r = requests.post(GLOBALPING_API, json=body, headers=headers, timeout=15)
         if r.status_code == 429:
-            return None, "", "429"
+            return None, None, "", "429"
         if r.status_code not in (200, 202):
-            return None, "", f"http{r.status_code}"
+            return None, None, "", f"http{r.status_code}"
         mid = (r.json() or {}).get("id")
         if not mid:
-            return None, "", "no-id"
+            return None, None, "", "no-id"
         t0 = time.time()
         while time.time() - t0 < timeout:
             time.sleep(1.5)
@@ -866,27 +871,31 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
                 continue
             results = m.get("results") or []
             if not results:
-                return None, "", "no-result"
+                return None, None, "", "no-result"
             tcp_ok = False
+            tls_ok = False
             detail = ""
             for it in results:
                 res = it.get("result") or {}
                 tm = res.get("timings") or {}
                 if res.get("status") == "finished" or isinstance(tm.get("tcp"), (int, float)):
                     tcp_ok = True
+                if res.get("status") == "finished" or isinstance(tm.get("tls"), (int, float)):
+                    tls_ok = True
                 detail = (res.get("rawOutput") or "")[:160]
-            return tcp_ok, detail, ""
-        return None, "", "timeout"
+            return tcp_ok, tls_ok, detail, ""
+        return None, None, "", "timeout"
     except Exception as e:
-        return None, "", type(e).__name__
+        return None, None, "", type(e).__name__
 
 
 def globalping_cn_reach_probe(nodes: list[dict], workers: int = 8) -> dict:
     """国内可达性二次校验（Globalping 中国大陆 probe）：
       1) tcp_ok：直连节点 host:port 的 TCP 是否真的能从国内建立（ICMP ping 通 ≠ TCP 通，
          GFW 经常只墙端口/TCP 握手，ping 照样有延迟）；
-      2) sni_ok：security=tls 且 SNI 是域名时不等于节点 host 的节点，再探测「节点 port 上这个 SNI 域名」
-         在国内能否完成 TCP+TLS 握手（例如 workers.dev 这类 SNI 被阻断的域名，境外检测全通、国内必失败）。
+      2) sni_ok：security=tls 且 SNI 是域名时不等于节点 host 的节点，再探测该 SNI 域名:port 的 TLS 握手
+         是否完成（timings.tls 有值才算；timings.tcp 有值但 tls 为空 = TCP 通、TLS 被 RST，比如
+         workers.dev 这类被 SNI 阻断的域名——境外检测全通、国内客户端必失败）。
     返回 {"host:port": {"tcp_ok": True/False/None, "sni_ok": True/False/None}}；None 表示未知（不剔除）。
     """
     if not nodes:
@@ -896,20 +905,20 @@ def globalping_cn_reach_probe(nodes: list[dict], workers: int = 8) -> dict:
     def one(n):
         key = f'{n["host"]}:{n["port"]}'
         out = {"tcp_ok": None, "sni_ok": None}
-        tcp_ok, detail, err = _gp_http_probe(n["host"], int(n["port"]), "HTTPS")
+        tcp_ok, _tls_ok, detail, err = _gp_http_probe(n["host"], int(n["port"]), "HTTPS")
         out["tcp_ok"] = tcp_ok
         if tcp_ok is False:
             out["_detail"] = detail
             out["_err"] = err
             return key, out
-        # SNI 域名视角：仅对 tls 且 sni 是与 host 不同的域名做
+        # SNI 域名视角：仅对 tls 且 sni 是与 host 不同的域名做（必须 TLS 握手完成才算通）
         uri = n.get("uri", "")
         sni = q(uri, "sni") or n.get("sni") or ""
         sec = n.get("security", "")
         if sec == "tls" and sni and sni != n["host"] and not re.match(r"^\d+\.\d+\.\d+\.\d+$", sni):
-            sni_ok, sdetail, serr = _gp_http_probe(sni, int(n["port"]), "HTTPS")
-            out["sni_ok"] = sni_ok
-            if sni_ok is False:
+            _sni_tcp, sni_tls, sdetail, serr = _gp_http_probe(sni, int(n["port"]), "HTTPS")
+            out["sni_ok"] = sni_tls if sni_tls is not None else None
+            if sni_tls is False:
                 out["_sni_detail"] = sdetail
                 out["_sni_err"] = serr
         return key, out
