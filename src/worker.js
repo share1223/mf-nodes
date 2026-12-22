@@ -9,7 +9,6 @@
 // 链接是完整客户端配置，由用户客户端导入使用。
 
 import { connect } from "cloudflare:sockets";
-import E2E_SEED from "../data/e2e.json";
 
 const SOURCES = [
   "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt",
@@ -419,9 +418,15 @@ const CN_KV_KEY = "cn:latest";
 function isNum(v) { return typeof v === "number" && isFinite(v); }
 
 async function handleNodes(request, env) {
-  // 深拷贝，避免污染模块级 seed
-  const data = JSON.parse(JSON.stringify(E2E_SEED || {}));
-  const rawNodes = Array.isArray(data.nodes) ? data.nodes : [];
+  // 节点数据存 KV（key: e2e:data），不再打包进 Worker bundle（bundle 里不含 vless 数据）
+  let data = null;
+  try {
+    if (env.CN_KV) data = await env.CN_KV.get("e2e:data", { type: "json" });
+  } catch (e) { data = null; }
+  if (!data || !Array.isArray(data.nodes)) {
+    return json({ ok: false, error: "no data yet" }, 503);
+  }
+  const rawNodes = data.nodes;
   // 老数据没有 cn_at 时，用 KV 里的国内探测回退合并
   if (!data.cn_at) {
     let cn = null;

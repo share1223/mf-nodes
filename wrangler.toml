@@ -1,4 +1,4 @@
-name = "mf-nodes"
+name = "mf-nodes-v3"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 workers_dev = true
@@ -11,9 +11,10 @@ not_found_handling = "single-page-application"
 [vars]
 # 无需密钥；数据源为公开订阅链接
 
-[triggers]
-crons = ["*/30 * * * *"]
 
 [[kv_namespaces]]
 binding = "CN_KV"
 id = "c424994ddeac4bc7912bf17a316955f8"
+
+[triggers]
+crons = ["*/30 * * * *"]

@@ -69,6 +69,23 @@ jobs:
             --web-out data/e2e.json \
             --no-report
 
+      - name: Upload node data to KV
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          kv = "c424994ddeac4bc7912bf17a316955f8"
+          acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          tok = os.environ["CLOUDFLARE_API_TOKEN"]
+          data = open("data/e2e.json", "rb").read()
+          url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/storage/kv/namespaces/{kv}/values/e2e%3Adata"
+          r = requests.put(url, data=data, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, timeout=60)
+          print("KV upload:", r.status_code, r.text[:120])
+          r.raise_for_status()
+          PY
+
       - name: Deploy to Cloudflare Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
