@@ -52,6 +52,11 @@ jobs:
           chmod +x sing-box-${VERSION}-linux-amd64/sing-box
           ./sing-box-${VERSION}-linux-amd64/sing-box version
 
+      - name: Discover new GitHub sources
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/discover_sources.py --max-add 8 --pages 2
+
       - name: Run end-to-end check
         run: |
           python scripts/singbox_check.py \
@@ -78,7 +83,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/e2e.json
+          git add data scripts/sources.txt
           if git diff --cached --quiet; then
             echo "no data change"
           else

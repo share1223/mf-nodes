@@ -109,8 +109,8 @@ def fetch_from_worker(timeout: int = 90) -> tuple[list[str] | None, int]:
     return None, 0
 
 
-def fetch_sources(timeout: int = 20) -> tuple[list[str], int]:
-    """并行抓取 sources.txt 里的全部源，返回 (文本列表, 成功数)；失败的 URL 打印出来便于排查。"""
+def fetch_sources(timeout: int = 20) -> tuple[list[tuple[str, str]], int]:
+    """并行抓取 sources.txt 里的全部源，返回 ([(url, 文本), ...], 成功数)；失败 URL 打印便于排查。"""
     def one(u):
         try:
             r = requests.get(u, headers={"user-agent": UA}, timeout=timeout)
@@ -119,16 +119,67 @@ def fetch_sources(timeout: int = 20) -> tuple[list[str], int]:
         except Exception:
             pass
         return u, None
-    texts, failed = [], []
+    pairs, failed = [], []
     with cf.ThreadPoolExecutor(max_workers=24) as ex:
         for u, t in ex.map(one, SOURCES):
             if t is not None:
-                texts.append(t)
+                pairs.append((u, t))
             else:
                 failed.append(u)
     if failed:
         print(f"   抓取失败源 {len(failed)} 个：" + " | ".join(x[:90] for x in failed[:12]), flush=True)
-    return texts, len(texts)
+    return pairs, len(pairs)
+
+
+# ---------------------------------------------------------------------------
+# 来源质量统计（借鉴 wzdnzd/aggregator 的「站点质量控制」）：
+# 记录每个源的历史 尝试/三平台通/最终快节点 数量，下一轮按质量加权抽样（命中率更高）。
+# ---------------------------------------------------------------------------
+SRC_STATS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "source_stats.json")
+
+
+def load_source_stats() -> dict:
+    try:
+        with open(SRC_STATS_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_source_stats(stats: dict) -> None:
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(SRC_STATS_FILE)), exist_ok=True)
+        with open(SRC_STATS_FILE, "w", encoding="utf-8") as f:
+            json.dump(stats, f, ensure_ascii=False, sort_keys=True, indent=0)
+    except Exception as e:
+        print("   来源统计保存失败:", type(e).__name__, flush=True)
+
+
+def source_weight(stats: dict, url: str) -> float:
+    """源权重：fast 记 3 分、三通记 1 分；平滑处理小样本；未知源 1.0。"""
+    st = stats.get(url) if url else None
+    if not isinstance(st, dict) or not st.get("attempts"):
+        return 1.0
+    att = max(1, int(st.get("attempts", 0)))
+    fast = int(st.get("fast", 0))
+    ok3 = int(st.get("ok3", 0))
+    score = (fast * 3.0 + ok3 * 1.0 + 0.5) / (att + 2.0)
+    return max(0.05, min(6.0, score * 2.0 + 0.3))
+
+
+def weighted_sample(items: list, k: int, weight_fn, rng) -> list:
+    """Efraimidis–Spirakis 加权无放回抽样；k >= len 时原样返回。"""
+    if k <= 0:
+        return []
+    if k >= len(items):
+        return list(items)
+    keyed = []
+    for it in items:
+        w = max(1e-6, float(weight_fn(it)))
+        keyed.append((rng.random() ** (1.0 / w), it))
+    keyed.sort(key=lambda x: x[0], reverse=True)
+    return [it for _, it in keyed[:k]]
 
 
 def decode_maybe_b64(text: str) -> str:
@@ -280,20 +331,22 @@ def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[l
         if lines:
             nodes = [n for n in (parse_vless(x) for x in lines) if n]
             return nodes, 1, wok
-    texts, ok = fetch_sources()
+    pairs, ok = fetch_sources()
     seen = {}
-    for raw in texts:
+    for src_url, raw in pairs:
         txt = decode_maybe_b64(raw)
         for line in txt.splitlines():
             n = parse_vless(line)
             if n:
                 k = f'{n["uid"]}|{n["host"]}|{n["port"]}'
                 if k not in seen:
+                    n["_src"] = src_url
                     seen[k] = n
         # Clash 配置（JSON/YAML 的 proxies[] 里的 vless）也并入
         for n in parse_clash_proxies(txt):
             k = f'{n["uid"]}|{n["host"]}|{n["port"]}'
             if k not in seen:
+                n["_src"] = src_url
                 seen[k] = n
     nodes = list(seen.values())
     # 排序：TLS/WS 优先（可端到端），其次 reality/tcp，其它靠后；同组内按端口常见度
@@ -307,7 +360,7 @@ def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[l
             return 2
         return 3
     nodes.sort(key=lambda n: (rank(n), 0 if n["port"] in (443, 8443, 2053, 2083, 2087, 2096, 52014) else 1, n["host"]))
-    return nodes, len(texts), ok
+    return nodes, len(pairs), ok
 
 
 PREV_E2E_URL = "https://mf.share1223.loc.cc/api/nodes"
@@ -600,6 +653,7 @@ def run_checks(sb: str, nodes: list[dict], limit: int, workers: int) -> list[dic
             with lock:
                 slot_q.append(port)
         rec = {**{k: n[k] for k in ("uri", "uid", "host", "port", "name", "security", "type", "sni", "flow")}, **r}
+        rec["_src"] = n.get("_src", "")
         rec["_prev"] = bool(n.get("_prev"))   # True = 上一批保留下来的旧节点
         rec["usable"] = bool(r["ok_google"] and r["ok_youtube"] and r["ok_twitter"])
         return rec
@@ -946,10 +1000,10 @@ def main():
             nodes = merge_previous(nodes, prev)
             head_n = sum(1 for n in nodes if n.get("_prev"))
             print(f"   合并上一批 {len(prev)} 个可用节点（{head_n} 个标记为旧节点排在前面优先重测）")
-    # 新候选每轮随机打乱（同 rank 内随机），避免每次都只测排序最前的同一批
+    # 新候选抽样：借鉴 aggregator 的站点质量思路 —— 按来源历史命中率加权抽样（而非纯随机）
     import random as _random
+    rng = _random.Random()
     tail = nodes[head_n:]
-    _random.shuffle(tail)
     def _rank(n):
         if n["security"] == "reality" and n["type"] in ("tcp", "raw"):
             return 0
@@ -958,8 +1012,15 @@ def main():
         if n["security"] == "tls":
             return 2
         return 3
-    tail.sort(key=_rank)  # 稳定排序：rank 内仍保持随机顺序
-    nodes = nodes[:head_n] + tail
+    st_map = load_source_stats()
+    quota = max(0, args.limit - head_n)
+    if quota and len(tail) > quota:
+        picked = weighted_sample(tail, quota, lambda n: source_weight(st_map, n.get("_src", "")), rng)
+        print(f"   按来源质量加权抽样 {len(picked)}/{len(tail)} 个候选（已统计 {len(st_map)} 个源）")
+    else:
+        picked = list(tail)
+    picked.sort(key=_rank)  # 稳定排序：同 rank 内保持加权抽样结果
+    nodes = nodes[:head_n] + picked
     if args.save_cache:
         cp = os.path.splitext(args.out)[0] + ".cache.json"
         json.dump({"nodes": nodes, "sources_ok": nok, "sources_total": nsrc}, open(cp, "w", encoding="utf-8"), ensure_ascii=False)
@@ -995,6 +1056,26 @@ def main():
             print(f"   国内可达 {len(cn)}/{len(usable_res)} 个，耗时 {time.time()-t_cn:.0f}s", flush=True)
         wp = write_web_data(data, args.web_out)
         print(f"   前端端到端数据已写入 {wp}")
+        # 更新来源质量统计（供下一轮加权抽样）
+        try:
+            with open(wp, encoding="utf-8") as f:
+                web = json.load(f)
+            final_keys = {(x["host"], x["port"]) for x in web.get("nodes", []) if x.get("usable")}
+            stats = load_source_stats()
+            for r in data["nodes"]:
+                src = r.get("_src") or ""
+                if not src:
+                    continue
+                st = stats.setdefault(src, {"attempts": 0, "ok3": 0, "fast": 0})
+                st["attempts"] = int(st.get("attempts", 0)) + 1
+                if r.get("usable"):
+                    st["ok3"] = int(st.get("ok3", 0)) + 1
+                if (r["host"], r["port"]) in final_keys:
+                    st["fast"] = int(st.get("fast", 0)) + 1
+            save_source_stats(stats)
+            print(f"   来源质量统计已更新（{len(stats)} 个源）")
+        except Exception as e:
+            print("   来源质量统计更新失败（忽略）:", type(e).__name__)
     if not args.no_report and data["usable"]:
         okp = report_to_worker(data)
         print(f"4) 已回传结果到 mf.share1223.loc.cc：{'OK' if okp else '失败'}")
