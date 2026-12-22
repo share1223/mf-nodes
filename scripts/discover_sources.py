@@ -66,6 +66,16 @@ def gh_get(path: str, token: str, raw: bool = False, timeout: int = 25, retries:
             time.sleep(1.5)
 
 
+def http_get_text(url: str, timeout: int = 15) -> str:
+    """抓订阅链接正文（不校验返回码，失败返回空串）。"""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "v2rayN/6.31"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read().decode("utf-8", "ignore")
+    except Exception:
+        return ""
+
+
 def count_vless(txt: str) -> int:
     if not txt:
         return 0
@@ -185,6 +195,44 @@ def main() -> int:
             print(f"  + {cnt:>5} vless | {url[:120]}", flush=True)
             if repo_added >= 1:
                 break  # 每仓库最多加 1 个源，防止单一仓库占满
+
+    # ---- 第二轮：GitHub issues 公开订阅链接（借鉴 wzdnzd/aggregator 的 GitHub issues 搜索爬取）----
+    if len(added) < args.max_add:
+        issue_urls = []
+        try:
+            iq = ['"/api/v1/client/subscribe?token="', '"免费节点" 订阅', '"vless" 订阅']
+            for q in iq:
+                for page in (1, 2):
+                    d = gh_get("/search/issues?q=" + urllib.parse.quote(q)
+                               + f"&sort=created&order=desc&per_page=100&page={page}", token, timeout=25)
+                    items = (d or {}).get("items") or []
+                    for it in items:
+                        body = (it.get("body") or "") + " " + (it.get("title") or "")
+                        for m in re.findall(r"https?://[^\s\"'<>)\]},]+(?:/api/v1/client/subscribe\?token=[A-Za-z0-9]+|/link/[A-Za-z0-9]+)", body, flags=re.I):
+                            issue_urls.append(m)
+                    if not items:
+                        break
+                    time.sleep(1)
+        except Exception as e:
+            print("discover: issues 爬取失败", type(e).__name__, flush=True)
+        print(f"discover: issues 找到 {len(issue_urls)} 个订阅链接候选", flush=True)
+        seen_u = set()
+        for u in issue_urls:
+            if len(added) >= args.max_add:
+                break
+            ul = u.lower()
+            if u in existing_set or u in seen_u:
+                continue
+            if any(b in ul for b in ("example.com", "your", "xxx", "subconverter", "sub?", "127.0.0.1", "localhost")):
+                continue
+            seen_u.add(u)
+            txt = http_get_text(u)
+            cnt = count_vless(txt or "")
+            print(f"discover: issues 订阅测试 {cnt:>4} vless | {u[:110]}", flush=True)
+            if cnt >= MIN_NODES:
+                existing.append(u)
+                existing_set.add(u)
+                added.append((u, cnt))
 
     if added and not args.dry:
         with io.open(SRC_FILE, "w", encoding="utf-8", newline="\n") as f:
