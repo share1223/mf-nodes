@@ -140,3 +140,4 @@ https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt
 https://raw.githubusercontent.com/elvisl8/sub-collector/main/out/merged-v2ray.txt
 https://raw.githubusercontent.com/Abol-Ghasem/v2ray-sub/main/all.txt
 https://raw.githubusercontent.com/Billow001/free-nodes-sub/main/mobile_sub.txt
+https://raw.githubusercontent.com/dfhhvc/freenodes/main/sub.txt
