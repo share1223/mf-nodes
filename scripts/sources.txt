@@ -156,3 +156,7 @@ https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/base64.txt
 https://raw.githubusercontent.com/shaoyouvip/free/main/base64.txt
 https://raw.githubusercontent.com/ermaozi01/free_clash_vpn/main/subscribe/v2ray.txt
 https://raw.githubusercontent.com/tglaoshiji/nodeshare/v2ray.txt
+
+https://raw.githubusercontent.com/yy1588133/proxy-pool/main/v2ray.txt
+https://leidahub.top/v2ray.txt
+https://hongkongclash.github.io/uploads/2026/12/0-20261223.txt
