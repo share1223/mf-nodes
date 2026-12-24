@@ -447,11 +447,6 @@ async function handleNodes(request, env) {
   // 服务端最终口径：三平台全通 + 有国内延迟 + 有速度 + 国内 TCP/TLS 实测可达 才展示
   const cnBlocked = (n) => n && (n.cn_tcp_ok === false || n.cn_sni_ok === false);
   let usable = rawNodes.filter(n => n && n.usable && isNum(n.cn_ms) && isNum(n.speed_mbps) && !cnBlocked(n));
-  if (!usable.length && !rawNodes.some(cnBlocked)) {
-    // 极端兜底：国内延迟探测整体失败（所有 cn_ms 为空）时，先展示三平台全通+有速度的节点，避免页面空白；
-    // 但如果已有节点被判定国内被墙（cn_tcp_ok/cn_sni_ok === false），不兜底，宁可空列表也不展示假可用节点
-    usable = rawNodes.filter(n => n && n.ok_google && n.ok_youtube && n.ok_twitter && isNum(n.speed_mbps));
-  }
   // 按国内延迟升序（最低第一）；同延迟新节点优先、再速度降序
   usable.sort((a, b) => (a.cn_ms - b.cn_ms)
     || ((!!a.is_new === !!b.is_new) ? 0 : (a.is_new ? -1 : 1))

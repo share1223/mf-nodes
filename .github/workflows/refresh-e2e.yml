@@ -16,7 +16,7 @@ on:
       limit:
         description: '候选节点数量'
         required: false
-        default: '200'
+        default: '300'
 
 
 concurrency:
@@ -26,7 +26,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -62,7 +62,7 @@ jobs:
           python scripts/singbox_check.py \
             --singbox ./sing-box-1.14.10-linux-amd64/sing-box \
             --origin github \
-            --limit ${{ inputs.limit || 200 }} \
+            --limit ${{ inputs.limit || 300 }} \
             --workers 8 \
             ${{ inputs.fresh == 'true' && '--no-prev' || '' }} \
             --out _sb_auto.json \
