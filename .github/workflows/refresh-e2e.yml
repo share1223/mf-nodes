@@ -79,9 +79,18 @@ jobs:
           kv = "c424994ddeac4bc7912bf17a316955f8"
           acct = os.environ["CLOUDFLARE_ACCOUNT_ID"]
           tok = os.environ["CLOUDFLARE_API_TOKEN"]
-          data = open("data/e2e.json", "rb").read()
+          import json
           url = f"https://api.cloudflare.com/client/v4/accounts/{acct}/storage/kv/namespaces/{kv}/values/e2e%3Adata"
-          r = requests.put(url, data=data, headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, timeout=60)
+          h = {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}
+          new = json.load(open("data/e2e.json", encoding="utf-8"))
+          # 保护：本轮国内探测整体失败导致 0 节点时，不覆盖 KV 里上一批已验证可用的节点
+          if not new.get("usable"):
+            old = requests.get(url, headers=h, timeout=30)
+            if old.status_code == 200 and old.json().get("usable"):
+              print("KV upload skipped: new usable=0, keep previous usable=", old.json()["usable"])
+              raise SystemExit(0)
+          data = open("data/e2e.json", "rb").read()
+          r = requests.put(url, data=data, headers=h, timeout=60)
           print("KV upload:", r.status_code, r.text[:120])
           r.raise_for_status()
           PY

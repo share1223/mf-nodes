@@ -394,6 +394,25 @@ def load_previous_usable(timeout: int = 20) -> list[dict]:
                 return nodes
     except Exception as e:
         print(f"   读取本地上一批节点失败（改走线上）：{type(e).__name__}")
+    # 本轮若因 Globalping 故障写了 0 节点，从 git 历史找回最近一批可用节点，避免断档
+    try:
+        repo_dir = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        import subprocess as _sp
+        out = _sp.run(["git", "-C", repo_dir, "log", "-n", "8", "--format=%H", "--", "data/e2e.json"],
+                      capture_output=True, text=True, timeout=20)
+        for sha in [x.strip() for x in out.stdout.splitlines() if x.strip()]:
+            r = _sp.run(["git", "-C", repo_dir, "show", f"{sha}:data/e2e.json"],
+                        capture_output=True, text=True, timeout=20)
+            if r.returncode == 0 and r.stdout.strip():
+                try:
+                    nodes = _prev_nodes_from(json.loads(r.stdout))
+                    if nodes:
+                        print(f"   从 git 历史 {sha[:8]} 找回上一批可用节点 {len(nodes)} 个")
+                        return nodes
+                except Exception:
+                    pass
+    except Exception:
+        pass
     try:
         headers = {"User-Agent": UA}
         k = os.environ.get("NODES_KEY") or ""
@@ -877,9 +896,15 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
             tls_ok = False
             detail = ""
             tcp_ms = None
+            probe_fail = False
             for it in results:
                 res = it.get("result") or {}
                 tm = res.get("timings") or {}
+                fsrc = res.get("failureSource") or ""
+                detail = f"fs={fsrc} " + (res.get("rawOutput") or "")[:160]
+                # Globalping 大陆 probe 自身故障/限流导致测不到 → 视为未知，不能误判成「国内被墙」
+                if fsrc in ("probe", "both") and not isinstance(tm.get("tcp"), (int, float)):
+                    probe_fail = True
                 if isinstance(tm.get("tcp"), (int, float)):
                     tcp_ok = True
                     if tcp_ms is None or float(tm["tcp"]) < tcp_ms:
@@ -888,7 +913,8 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
                     tcp_ok = True
                 if isinstance(tm.get("tls"), (int, float)) or res.get("status") == "finished":
                     tls_ok = True
-                detail = (res.get("rawOutput") or "")[:160]
+            if probe_fail and tcp_ms is None:
+                return None, None, detail, "probe-fail", None
             return tcp_ok, tls_ok, detail, "", tcp_ms
         return None, None, "", "timeout", None
     except Exception as e:
@@ -1164,6 +1190,7 @@ def main():
             print(f"3.5) 国内 TCP/TLS 可达性 + 国内延迟实测（Globalping 大陆 probe，{len(reach_cand)}/{len(usable_res)} 个候选）…", flush=True)
             reach = globalping_cn_reach_probe(reach_cand)
             blocked = 0
+            reason_sample = []
             for r in reach_cand:
                 v = reach.get(f'{r["host"]}:{r["port"]}') or {}
                 r["cn_tcp_ok"] = v.get("tcp_ok")
@@ -1173,12 +1200,40 @@ def main():
                 if r["cn_tcp_ok"] is False or r["cn_sni_ok"] is False:
                     blocked += 1
                     why = "TCP 不通" if r["cn_tcp_ok"] is False else "SNI 域名被阻断"
-                    print(f'   剔除 {r["host"]}:{r["port"]}（国内{why}）', flush=True)
+                    if len(reason_sample) < 5:
+                        reason_sample.append(f'{r["host"]}:{r["port"]} {why} | {v.get("_detail") or v.get("_sni_detail") or ""}')
+            # 防误杀：若几乎全部被判「国内不通」，多半是 Globalping 大陆 probe 整体故障/限流，而非全网被墙
+            if len(reach_cand) >= 10 and blocked >= len(reach_cand) * 0.9:
+                print(f"   ⚠ 国内探测 {blocked}/{len(reach_cand)} 全部失败，疑似 Globalping 大陆 probe 故障/限流，15 秒后降并发重试 …", flush=True)
+                time.sleep(15)
+                reach = globalping_cn_reach_probe(reach_cand, workers=4)
+                blocked = 0
+                reason_sample = []
+                for r in reach_cand:
+                    v = reach.get(f'{r["host"]}:{r["port"]}') or {}
+                    r["cn_tcp_ok"] = v.get("tcp_ok")
+                    r["cn_sni_ok"] = v.get("sni_ok")
+                    r["cn_ms"] = v.get("tcp_ms") if (v.get("tcp_ok") and isinstance(v.get("tcp_ms"), (int, float))) else None
+                    if r["cn_tcp_ok"] is False or r["cn_sni_ok"] is False:
+                        blocked += 1
+                        if len(reason_sample) < 5:
+                            reason_sample.append(f'{r["host"]}:{r["port"]} | {v.get("_detail") or v.get("_sni_detail") or ""}')
+                if blocked >= len(reach_cand) * 0.9:
+                    print("   ⚠ 重试仍判定全失败：本轮不采用国内探测结果，保留线上上一批可用节点（见 KV 上传保护）", flush=True)
+                    for r in reach_cand:
+                        r["cn_ms"] = None
+                        r["cn_tcp_ok"] = None
+                        r["cn_sni_ok"] = None
+                    blocked = 0
+            if reason_sample:
+                for s in reason_sample:
+                    print("   detail:", s[:220], flush=True)
             ok_cn = sum(1 for r in reach_cand
                         if isinstance(r.get("cn_ms"), (int, float))
                         and r["cn_tcp_ok"] is not False and r["cn_sni_ok"] is not False)
             print(f"   国内 TCP/TLS 可达 {ok_cn}/{len(reach_cand)} 个，剔除 {blocked} 个，耗时 {time.time()-t_cn:.0f}s", flush=True)
-            data["cn_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            if ok_cn:
+                data["cn_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         wp = write_web_data(data, args.web_out)
         print(f"   前端端到端数据已写入 {wp}")
         # 更新来源质量统计（供下一轮加权抽样）
