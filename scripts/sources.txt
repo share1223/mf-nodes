@@ -141,3 +141,5 @@ https://raw.githubusercontent.com/elvisl8/sub-collector/main/out/merged-v2ray.tx
 https://raw.githubusercontent.com/Abol-Ghasem/v2ray-sub/main/all.txt
 https://raw.githubusercontent.com/Billow001/free-nodes-sub/main/mobile_sub.txt
 https://raw.githubusercontent.com/dfhhvc/freenodes/main/sub.txt
+https://raw.githubusercontent.com/Reconss/free-clash-nodes/main/config/mihomo.yaml
+https://raw.githubusercontent.com/zhangdunlong/free-v2ray-nodes/main/nodes_base64.txt
