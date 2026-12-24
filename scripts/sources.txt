@@ -151,3 +151,8 @@ https://raw.githubusercontent.com/wangzihaonick/free-europe-nodes/main/clash.yam
 https://raw.githubusercontent.com/Berlinye555/vpn-node-crawler/main/output/sub.base64
 https://raw.githubusercontent.com/bushilian/bushilian/main/sub
 https://raw.githubusercontent.com/ghostLL/free-nodes/main/subs/free-nodes.base64.txt
+https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/kooker.jp.txt
+https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/base64.txt
+https://raw.githubusercontent.com/shaoyouvip/free/main/base64.txt
+https://raw.githubusercontent.com/ermaozi01/free_clash_vpn/main/subscribe/v2ray.txt
+https://raw.githubusercontent.com/tglaoshiji/nodeshare/v2ray.txt
