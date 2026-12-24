@@ -148,3 +148,4 @@ https://raw.githubusercontent.com/Jessie-guan/node-pool/main/dist/clash.yaml
 https://raw.githubusercontent.com/yugezhang27-bit/my-free-nodes/main/clash.yaml
 https://raw.githubusercontent.com/hulibuld/free-nodes-daily/main/output/base64.txt
 https://raw.githubusercontent.com/wangzihaonick/free-europe-nodes/main/clash.yaml
+https://raw.githubusercontent.com/Berlinye555/vpn-node-crawler/main/output/sub.base64
