@@ -854,7 +854,7 @@ def globalping_cn_probe(nodes: list[dict], per_node: int = 1, workers: int = 8,
     return out
 
 
-def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 30):
+def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 18):
     """Globalping 中国大陆 probe 对 host:port 做一次 HTTP(S) 探测。
 
     返回 (tcp_ok, tls_ok, detail, err, tcp_ms)：
@@ -921,7 +921,7 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
         return None, None, "", type(e).__name__, None
 
 
-def globalping_cn_reach_probe(nodes: list[dict], workers: int = 8) -> dict:
+def globalping_cn_reach_probe(nodes: list[dict], workers: int = 10) -> dict:
     """国内可达性二次校验（Globalping 中国大陆 probe）：
       1) tcp_ok：直连节点 host:port 的 TCP 是否真的能从国内建立（ICMP ping 通 ≠ TCP 通，
          GFW 经常只墙端口/TCP 握手，ping 照样有延迟）；
