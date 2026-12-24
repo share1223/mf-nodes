@@ -144,3 +144,4 @@ https://raw.githubusercontent.com/dfhhvc/freenodes/main/sub.txt
 https://raw.githubusercontent.com/Reconss/free-clash-nodes/main/config/mihomo.yaml
 https://raw.githubusercontent.com/zhangdunlong/free-v2ray-nodes/main/nodes_base64.txt
 https://raw.githubusercontent.com/liuweicool77-maker/free-node-hub/main/dist/free-proxies.yaml
+https://raw.githubusercontent.com/Jessie-guan/node-pool/main/dist/clash.yaml
