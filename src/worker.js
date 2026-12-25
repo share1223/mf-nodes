@@ -446,7 +446,7 @@ async function handleNodes(request, env) {
   }
   // 服务端最终口径：三平台全通 + 有国内延迟 + 有速度 + 国内 TCP/TLS 实测可达 才展示
   const cnBlocked = (n) => n && (n.cn_tcp_ok === false || n.cn_sni_ok === false);
-  let usable = rawNodes.filter(n => n && n.usable && isNum(n.cn_ms) && isNum(n.speed_mbps) && !cnBlocked(n));
+  let usable = rawNodes.filter(n => n && n.usable && n.ok_google && n.ok_youtube && n.ok_twitter && isNum(n.cn_ms) && n.cn_ms <= 300 && isNum(n.speed_mbps) && n.speed_mbps >= 1 && (n.cn_probes == null || n.cn_probes >= 2) && !cnBlocked(n)); usable = [...new Map(usable.sort((a,b)=>b.cn_ms-a.cn_ms).map(n=>[(n.exit_ip||n.host+":"+n.port),n])).values()]; usable = [...new Map(usable.map(n=>[n.host+":"+n.port,n])).values()];
   // 按国内延迟升序（最低第一）；同延迟新节点优先、再速度降序
   usable.sort((a, b) => (a.cn_ms - b.cn_ms)
     || ((!!a.is_new === !!b.is_new) ? 0 : (a.is_new ? -1 : 1))
@@ -459,7 +459,7 @@ async function handleNodes(request, env) {
     uri = hi >= 0 ? uri.slice(0, hi) + "#" + label : uri + "#" + label;
     return {
       name: label, host: n.host, port: n.port, security: n.security || "", type: n.type || "",
-      uri, cn_ms: n.cn_ms, speed_mbps: n.speed_mbps, exit_ip: n.exit_ip || null,
+      uri, cn_ms: n.cn_ms, cn_probes: n.cn_probes ?? null, google_ms: n.google_ms ?? null, youtube_ms: n.youtube_ms ?? null, twitter_ms: n.twitter_ms ?? null, speed_mbps: n.speed_mbps, exit_ip: n.exit_ip || null,
       is_new: !!n.is_new, usable: true
     };
   });
