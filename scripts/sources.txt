@@ -53,8 +53,6 @@ https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscripti
 https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/5.txt
 https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/6.txt
 https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/7.txt
-
-# aggregator-style quality public sources (Reality/VLESS first; no airport signup)
 https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/vless.txt
 https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt
 https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Protocols/vless.txt
@@ -161,7 +159,7 @@ https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/base64.txt
 https://raw.githubusercontent.com/shaoyouvip/free/main/base64.txt
 https://raw.githubusercontent.com/ermaozi01/free_clash_vpn/main/subscribe/v2ray.txt
 https://raw.githubusercontent.com/tglaoshiji/nodeshare/v2ray.txt
-
 https://raw.githubusercontent.com/yy1588133/proxy-pool/main/v2ray.txt
 https://leidahub.top/v2ray.txt
 https://hongkongclash.github.io/uploads/2026/12/0-20261223.txt
+https://raw.githubusercontent.com/kaneki649717/free-nodes-sub/main/sub.yaml
