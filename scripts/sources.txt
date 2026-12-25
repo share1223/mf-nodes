@@ -163,3 +163,4 @@ https://raw.githubusercontent.com/yy1588133/proxy-pool/main/v2ray.txt
 https://leidahub.top/v2ray.txt
 https://hongkongclash.github.io/uploads/2026/12/0-20261223.txt
 https://raw.githubusercontent.com/kaneki649717/free-nodes-sub/main/sub.yaml
+https://raw.githubusercontent.com/itxve/fetch-clash-node/main/node/ClashNode.yaml
