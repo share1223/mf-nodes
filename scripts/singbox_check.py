@@ -594,10 +594,23 @@ def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float 
                 r = requests.get(TWITTER_URL, proxies=prox, timeout=timeout, verify=verify,
                                  headers={"user-agent": UA}, allow_redirects=True)
                 body = r.text[:20000].lower()
+                home_ok = (r.status_code == 200 and ("twitter" in body or "x.com" in body)
+                           and ("<html" in body or "<!doctype" in body)
+                           and "just a moment" not in body and "attention required" not in body)
+                # X login/app needs api.x.com + abs.twimg.com, home 200 alone is fake-alive
+                api_ok = abs_ok = False
+                try:
+                    ra = requests.get("https://api.x.com/1.1/help/configuration.json", proxies=prox, timeout=timeout, verify=verify, headers={"user-agent": UA})
+                    api_ok = ra.status_code in (200, 400, 401, 403) and len(ra.content) > 20
+                except Exception:
+                    pass
+                try:
+                    rb = requests.get("https://abs.twimg.com/favicons/twitter.3.ico", proxies=prox, timeout=timeout, verify=verify, headers={"user-agent": UA})
+                    abs_ok = rb.status_code == 200 and len(rb.content) > 100
+                except Exception:
+                    pass
                 res["twitter_ms"] = round((time.time() - t0) * 1000)
-                res["ok_twitter"] = (r.status_code == 200
-                                     and ("twitter" in body or "x.com" in body)
-                                     and ("<html" in body or "<!doctype" in body))
+                res["ok_twitter"] = bool(home_ok and api_ok and abs_ok)
             except Exception as e:
                 res["err"] += " t:" + type(e).__name__
         # 出口 IP
