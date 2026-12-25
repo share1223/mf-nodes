@@ -545,10 +545,10 @@ function renderList() {
     const parts = [];
     if (state.e2e && state.e2e.cn_at) {
       parts.push(e.cn_ms != null
-        ? `<span class="cn">CN ${fmtMs(e.cn_ms)}</span>`
+        ? `<span class="cn">CN ${fmtMs(e.cn_ms)}${e.cn_probes != null ? " " + e.cn_probes + "/3地通" : ""}</span>`
         : `<span class="cn off">CN —</span>`);
     }
-    if (e.speed_mbps != null) {
+    parts.push(`<span class="g">G ${e.google_ms != null ? fmtMs(e.google_ms) : "—"}</span>`); parts.push(`<span class="y">Y ${e.youtube_ms != null ? fmtMs(e.youtube_ms) : "—"}</span>`); parts.push(`<span class="t">X ${e.twitter_ms != null ? fmtMs(e.twitter_ms) : "—"}</span>`); if (e.speed_mbps != null) {
       const pct = Math.max(4, Math.min(100, Math.round(e.speed_mbps / maxSpd * 100)));
       parts.push(`<span class="sp">${e.speed_mbps} Mb/s<span class="spbar"><i style="width:${pct}%"></i></span></span>`);
     }
