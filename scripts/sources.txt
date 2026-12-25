@@ -164,3 +164,7 @@ https://leidahub.top/v2ray.txt
 https://hongkongclash.github.io/uploads/2026/12/0-20261223.txt
 https://raw.githubusercontent.com/kaneki649717/free-nodes-sub/main/sub.yaml
 https://raw.githubusercontent.com/itxve/fetch-clash-node/main/node/ClashNode.yaml
+https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt
+https://raw.githubusercontent.com/iboxz/free-v2ray-collector/main/main/vless.txt
+https://raw.githubusercontent.com/mohammadaz2/v2rayConfigsForYou/main/sub/vless.txt
+https://raw.githubusercontent.com/lagzian/SS-Collector/main/configs/psg/reality.txt
