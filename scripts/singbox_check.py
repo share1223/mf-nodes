@@ -601,7 +601,7 @@ def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float 
                 api_ok = abs_ok = False
                 try:
                     ra = requests.get("https://api.x.com/1.1/help/configuration.json", proxies=prox, timeout=timeout, verify=verify, headers={"user-agent": UA})
-                    api_ok = ra.status_code in (200, 400, 401, 403) and len(ra.content) > 20
+                    api_ok = 200 <= ra.status_code < 500  # any HTTP reply proves api.x.com reachable via node (410/401 ok); blocked = exception/timeout
                 except Exception:
                     pass
                 try:
