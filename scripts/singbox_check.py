@@ -873,7 +873,7 @@ def globalping_cn_probe(nodes: list[dict], per_node: int = 1, workers: int = 8,
     return out
 
 
-def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 18):
+def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 40):
     """Globalping 中国大陆 probe 对 host:port 做一次 HTTP(S) 探测。
 
     返回 (tcp_ok, tls_ok, detail, err, tcp_ms)：
@@ -1208,7 +1208,15 @@ def main():
                 r["cn_sni_ok"] = None
             results = _retest_strict(args.singbox, results, args.workers); usable_res = [r for r in results if r.get("usable")]; reach_cand = [r for r in usable_res if isinstance(r.get("speed_mbps"), (int, float))]
             reach_cand.sort(key=lambda r: (-float(r["speed_mbps"]), float(r.get("google_ms") or 9e9)))
-            reach_cand = [r for r in reach_cand if float(r["speed_mbps"]) >= 1.0][:20]  # speed-qualified only, 3 probes/node, Globalping quota
+            _div = []; _port_cnt = {}; _net_cnt = {}
+            for r in reach_cand:
+                if float(r["speed_mbps"]) < 1.0: continue
+                _p = str(r.get("port")); _net = ".".join(str(r.get("host","")).split(".")[:3])
+                if _port_cnt.get(_p, 0) >= 5 or _net_cnt.get(_net, 0) >= 2: continue
+                _port_cnt[_p] = _port_cnt.get(_p, 0) + 1; _net_cnt[_net] = _net_cnt.get(_net, 0) + 1
+                _div.append(r)
+                if len(_div) >= 40: break
+            reach_cand = _div  # diversified by port/subnet, speed>=1, Globalping token quota
             print(f"3.5) 国内 TCP/TLS 可达性 + 国内延迟实测（Globalping 大陆 probe，{len(reach_cand)}/{len(usable_res)} 个候选）…", flush=True)
             try:
                 _gp_h = {"User-Agent": "mf-nodes-cn-probe"}
