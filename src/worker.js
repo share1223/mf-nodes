@@ -421,7 +421,7 @@ async function handleNodes(request, env) {
   // 节点数据存 KV（key: e2e:data），不再打包进 Worker bundle（bundle 里不含 vless 数据）
   let data = null;
   try {
-    if (env.CN_KV) data = await env.CN_KV.get("e2e:data", { type: "json", cacheTtl: 0 });
+    if (env.CN_KV) data = await env.CN_KV.get("e2e:data", { type: "json" });
   } catch (e) { data = null; }
   if (!data || !Array.isArray(data.nodes)) {
     return json({ ok: false, error: "no data yet" }, 503);
