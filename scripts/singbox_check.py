@@ -1211,7 +1211,11 @@ def main():
             reach_cand = [r for r in reach_cand if float(r["speed_mbps"]) >= 1.0][:20]  # speed-qualified only, 3 probes/node, Globalping quota
             print(f"3.5) 国内 TCP/TLS 可达性 + 国内延迟实测（Globalping 大陆 probe，{len(reach_cand)}/{len(usable_res)} 个候选）…", flush=True)
             try:
-                _lim = requests.get("https://api.globalping.io/v1/limits", headers={"User-Agent": "mf-nodes-cn-probe"}, timeout=10).json()
+                _gp_h = {"User-Agent": "mf-nodes-cn-probe"}
+                _gp_t = os.environ.get("GLOBALPING_TOKEN", "").strip()
+                if _gp_t:
+                    _gp_h["Authorization"] = f"Bearer {_gp_t}"
+                _lim = requests.get("https://api.globalping.io/v1/limits", headers=_gp_h, timeout=10).json()
                 _rem = (((_lim.get("rateLimit") or {}).get("measurements") or {}).get("remaining"))
                 print(f"   Globalping remaining={_rem}", flush=True)
                 if isinstance(_rem, (int, float)) and _rem < len(reach_cand) * 3:
