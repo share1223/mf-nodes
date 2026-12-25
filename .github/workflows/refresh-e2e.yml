@@ -58,6 +58,8 @@ jobs:
         run: python scripts/discover_sources.py --max-add 8 --pages 2
 
       - name: Run end-to-end check
+        env:
+          GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_TOKEN }}
         run: |
           python scripts/singbox_check.py \
             --singbox ./sing-box-1.14.10-linux-amd64/sing-box \
