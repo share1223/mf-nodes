@@ -885,6 +885,9 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
     """
     headers = {"Content-Type": "application/json", "Accept": "application/json",
                "User-Agent": "mf-nodes-cn-probe"}
+    _gp_token = os.environ.get("GLOBALPING_TOKEN", "").strip()
+    if _gp_token:
+        headers["Authorization"] = f"Bearer {_gp_token}"
     try:
         body = {
             "type": "http", "target": host,
@@ -1205,8 +1208,17 @@ def main():
                 r["cn_sni_ok"] = None
             results = _retest_strict(args.singbox, results, args.workers); usable_res = [r for r in results if r.get("usable")]; reach_cand = [r for r in usable_res if isinstance(r.get("speed_mbps"), (int, float))]
             reach_cand.sort(key=lambda r: (-float(r["speed_mbps"]), float(r.get("google_ms") or 9e9)))
-            reach_cand = reach_cand[:40]  # 3 probes/node, Globalping quota
+            reach_cand = [r for r in reach_cand if float(r["speed_mbps"]) >= 1.0][:20]  # speed-qualified only, 3 probes/node, Globalping quota
             print(f"3.5) 国内 TCP/TLS 可达性 + 国内延迟实测（Globalping 大陆 probe，{len(reach_cand)}/{len(usable_res)} 个候选）…", flush=True)
+            try:
+                _lim = requests.get("https://api.globalping.io/v1/limits", headers={"User-Agent": "mf-nodes-cn-probe"}, timeout=10).json()
+                _rem = (((_lim.get("rateLimit") or {}).get("measurements") or {}).get("remaining"))
+                print(f"   Globalping remaining={_rem}", flush=True)
+                if isinstance(_rem, (int, float)) and _rem < len(reach_cand) * 3:
+                    reach_cand = reach_cand[:max(0, int(_rem) // 3)]
+                    print(f"   额度不足，候选缩减为 {len(reach_cand)}", flush=True)
+            except Exception:
+                pass
             reach = globalping_cn_reach_probe(reach_cand)
             blocked = 0
             reason_sample = []
