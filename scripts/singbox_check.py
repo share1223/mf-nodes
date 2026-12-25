@@ -87,6 +87,12 @@ SPEED_MAX_SECONDS = 8.0      # 测速窗口上限，避免慢节点拖太久
 # 每节点测速时的本地混合代理端口（多 worker 并行时用不同端口）
 PORT_BASE = 19100
 WORKERS = 8
+        def _retest_strict(sb, results, workers=8): cand=list({(r.get('host'),r.get('port')):r for r in results if r.get('usable') and (r.get('speed_mbps') or 0)>=1}.values()); cand=list({(r.get('exit_ip') or (r.get('host'),r.get('port'))):r for r in cand}.values()); re={r['uid']:r for r in run_checks(sb,cand,len(cand),workers)} if cand else {}; [r.update({'usable':bool(re.get(r['uid'],{}).get('usable')),'ok_google':bool(re.get(r['uid'],{}).get('ok_google')),'ok_youtube':bool(re.get(r['uid'],{}).get('ok_youtube')),'ok_twitter':bool(re.get(r['uid'],{}).get('ok_twitter')),'google_ms':re.get(r['uid'],{}).get('google_ms'),'youtube_ms':re.get(r['uid'],{}).get('youtube_ms'),'twitter_ms':re.get(r['uid'],{}).get('twitter_ms'),'speed_mbps':min(r.get('speed_mbps') or 0,re.get(r['uid'],{}).get('speed_mbps') or 0),'exit_ip':re.get(r['uid'],{}).get('exit_ip') or r.get('exit_ip')}) for r in cand]; print('strict retest done',flush=True); return results #cand=list({(r.get('host'),r.get('port')):r for r in results if r.get('usable') and (r.get('speed_mbps') or 0)>=1}.values())
+        #cand=list({(r.get('exit_ip') or (r.get('host'),r.get('port'))):r for r in cand}.values())
+        #re={r['uid']:r for r in run_checks(sb,cand,len(cand),workers)} if cand else {}
+     #[r.update({'usable':bool(re.get(r['uid'],{}).get('usable')),'ok_google':bool(re.get(r['uid'],{}).get('ok_google')),'ok_youtube':bool(re.get(r['uid'],{}).get('ok_youtube')),'ok_twitter':bool(re.get(r['uid'],{}).get('ok_twitter')),'google_ms':re.get(r['uid'],{}).get('google_ms'),'youtube_ms':re.get(r['uid'],{}).get('youtube_ms'),'twitter_ms':re.get(r['uid'],{}).get('twitter_ms'),'speed_mbps':min(r.get('speed_mbps') or 0,re.get(r['uid'],{}).get('speed_mbps') or 0),'exit_ip':re.get(r['uid'],{}).get('exit_ip') or r.get('exit_ip')}) for r in cand]
+    # strict retest
+    #return results
 
 
 # ----------------------------------------------------------------------------
@@ -869,17 +875,17 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
     try:
         body = {
             "type": "http", "target": host,
-            "locations": [{"magic": "China"}], "limit": 1,
+            "locations": [{"magic": "China"}], "limit": 3,
             "measurementOptions": {"protocol": proto, "port": port},
         }
         r = requests.post(GLOBALPING_API, json=body, headers=headers, timeout=15)
         if r.status_code == 429:
-            return None, None, "", "429", None
+            return None, None, "", "429", None, 0
         if r.status_code not in (200, 202):
-            return None, None, "", f"http{r.status_code}", None
+            return None, None, "", f"http{r.status_code}", None, 0
         mid = (r.json() or {}).get("id")
         if not mid:
-            return None, None, "", "no-id", None
+            return None, None, "", "no-id", None, 0
         t0 = time.time()
         while time.time() - t0 < timeout:
             time.sleep(1.5)
@@ -891,8 +897,8 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
                 continue
             results = m.get("results") or []
             if not results:
-                return None, None, "", "no-result", None
-            tcp_ok = False
+                return None, None, "", "no-result", None, 0
+            tcp_ok = False; cn_probes = 0; tls_probes = 0
             tls_ok = False
             detail = ""
             tcp_ms = None
@@ -906,19 +912,19 @@ def _gp_http_probe(host: str, port: int, proto: str = "HTTPS", timeout: float = 
                 if fsrc in ("probe", "both") and not isinstance(tm.get("tcp"), (int, float)):
                     probe_fail = True
                 if isinstance(tm.get("tcp"), (int, float)):
-                    tcp_ok = True
+                    tcp_ok = True; cn_probes += 1
                     if tcp_ms is None or float(tm["tcp"]) < tcp_ms:
                         tcp_ms = round(float(tm["tcp"]), 1)
                 elif res.get("status") == "finished":
-                    tcp_ok = True
+                    tcp_ok = True; cn_probes += 1
                 if isinstance(tm.get("tls"), (int, float)) or res.get("status") == "finished":
-                    tls_ok = True
+                    tls_ok = True; tls_probes += 1
             if probe_fail and tcp_ms is None:
-                return None, None, detail, "probe-fail", None
-            return tcp_ok, tls_ok, detail, "", tcp_ms
-        return None, None, "", "timeout", None
+                return None, None, detail, "probe-fail", None, cn_probes
+            return cn_probes >= 2, tls_probes >= 2, detail, "", tcp_ms, cn_probes
+        return None, None, "", "timeout", None, 0
     except Exception as e:
-        return None, None, "", type(e).__name__, None
+        return None, None, "", type(e).__name__, None, 0
 
 
 def globalping_cn_reach_probe(nodes: list[dict], workers: int = 10) -> dict:
@@ -937,8 +943,8 @@ def globalping_cn_reach_probe(nodes: list[dict], workers: int = 10) -> dict:
     def one(n):
         key = f'{n["host"]}:{n["port"]}'
         out = {"tcp_ok": None, "sni_ok": None, "tcp_ms": None}
-        tcp_ok, _tls_ok, detail, err, tcp_ms = _gp_http_probe(n["host"], int(n["port"]), "HTTPS")
-        out["tcp_ok"] = tcp_ok
+        tcp_ok, _tls_ok, detail, err, tcp_ms, cn_probes = _gp_http_probe(n["host"], int(n["port"]), "HTTPS")
+        out["tcp_ok"] = tcp_ok; out["cn_probes"] = cn_probes
         out["tcp_ms"] = tcp_ms if tcp_ok else None
         if tcp_ok is False:
             out["_detail"] = detail
@@ -949,7 +955,7 @@ def globalping_cn_reach_probe(nodes: list[dict], workers: int = 10) -> dict:
         sni = q(uri, "sni") or n.get("sni") or ""
         sec = n.get("security", "")
         if sec == "tls" and sni and sni != n["host"] and not re.match(r"^\d+\.\d+\.\d+\.\d+$", sni):
-            _sni_tcp, sni_tls, sdetail, serr, _sni_ms = _gp_http_probe(sni, int(n["port"]), "HTTPS")
+            _sni_tcp, sni_tls, sdetail, serr, _sni_ms, _sni_probes = _gp_http_probe(sni, int(n["port"]), "HTTPS")
             out["sni_ok"] = sni_tls if sni_tls is not None else None
             if sni_tls is False:
                 out["_sni_detail"] = sdetail
@@ -1025,13 +1031,13 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
     base = [n for n in data["nodes"]
             if n.get("usable") and _has_num(n.get("cn_ms")) and _has_num(n.get("speed_mbps"))]
     # 国内 TCP/TLS 实测不可达（被墙）的节点剔除：只有明确 False 才剔除，None（未探测/限流）保留
-    base = [n for n in base if n.get("cn_tcp_ok") is not False and n.get("cn_sni_ok") is not False]
+    base = [n for n in base if n.get("cn_tcp_ok") and (n.get("cn_probes") or 0) >= 2 and n.get("cn_sni_ok") is not False and n.get("ok_google") and n.get("ok_youtube") and n.get("ok_twitter")]
     FAST_SPEED_MIN, FAST_CN_MAX = 1.0, 300.0
     usable = [n for n in base if n["speed_mbps"] >= FAST_SPEED_MIN and n["cn_ms"] <= FAST_CN_MAX]
     if not usable:
-        usable = [n for n in base if n["speed_mbps"] >= 0.6 and n["cn_ms"] <= 400.0]
+        usable = []  # strict only: no 0.6/400 fallback
     if not usable:
-        usable = base
+        usable = []  # strict only: no base fallback
 
     def _cn(n):
         v = n.get("cn_ms")
@@ -1044,7 +1050,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
     def _sort_key(n):
         return (_cn(n), 1 if n.get("_prev") else 0, -_spd(n), n.get("host", ""))
 
-    labels = {}
+    usable = list({(n.get("exit_ip") or (n.get("host"), n.get("port"))): n for n in sorted(usable, key=lambda x: -(x.get("cn_ms") or 9999))}.values()); usable = list({(n.get("host"), n.get("port")): n for n in usable}.values()); labels = {}; labels = {}
     for i, n in enumerate(sorted(usable, key=_sort_key), 1):
         labels[(n["host"], n["port"])] = "share1223-%d" % i
 
@@ -1069,7 +1075,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
             "ok_google": bool(n.get("ok_google")), "ok_youtube": bool(n.get("ok_youtube")),
             "ok_twitter": bool(n.get("ok_twitter")),
             "speed_mbps": n.get("speed_mbps"), "exit_ip": n.get("exit_ip"),
-            "cn_ms": n.get("cn_ms"),
+            "cn_ms": n.get("cn_ms"), "cn_probes": n.get("cn_probes"), "google_ms": n.get("google_ms"), "youtube_ms": n.get("youtube_ms"), "twitter_ms": n.get("twitter_ms"),
             "cn_tcp_ok": n.get("cn_tcp_ok"),
             "cn_sni_ok": n.get("cn_sni_ok"),
             "is_new": not bool(n.get("_prev")),
@@ -1184,16 +1190,16 @@ def main():
                 r["cn_ms"] = None
                 r["cn_tcp_ok"] = None
                 r["cn_sni_ok"] = None
-            reach_cand = [r for r in usable_res if isinstance(r.get("speed_mbps"), (int, float))]
+            results = _retest_strict(args.singbox, results, args.workers); usable_res = [r for r in results if r.get("usable")]; reach_cand = [r for r in usable_res if isinstance(r.get("speed_mbps"), (int, float))]
             reach_cand.sort(key=lambda r: (-float(r["speed_mbps"]), float(r.get("google_ms") or 9e9)))
-            reach_cand = reach_cand[:70]
+            reach_cand = reach_cand[:40]  # 3 probes/node, Globalping quota
             print(f"3.5) 国内 TCP/TLS 可达性 + 国内延迟实测（Globalping 大陆 probe，{len(reach_cand)}/{len(usable_res)} 个候选）…", flush=True)
             reach = globalping_cn_reach_probe(reach_cand)
             blocked = 0
             reason_sample = []
             for r in reach_cand:
                 v = reach.get(f'{r["host"]}:{r["port"]}') or {}
-                r["cn_tcp_ok"] = v.get("tcp_ok")
+                r["cn_tcp_ok"] = v.get("tcp_ok"); r["cn_probes"] = v.get("cn_probes")
                 r["cn_sni_ok"] = v.get("sni_ok")
                 if v.get("tcp_ok") and isinstance(v.get("tcp_ms"), (int, float)):
                     r["cn_ms"] = v["tcp_ms"]
@@ -1211,7 +1217,7 @@ def main():
                 reason_sample = []
                 for r in reach_cand:
                     v = reach.get(f'{r["host"]}:{r["port"]}') or {}
-                    r["cn_tcp_ok"] = v.get("tcp_ok")
+                    r["cn_tcp_ok"] = v.get("tcp_ok"); r["cn_probes"] = v.get("cn_probes")
                     r["cn_sni_ok"] = v.get("sni_ok")
                     r["cn_ms"] = v.get("tcp_ms") if (v.get("tcp_ok") and isinstance(v.get("tcp_ms"), (int, float))) else None
                     if r["cn_tcp_ok"] is False or r["cn_sni_ok"] is False:
