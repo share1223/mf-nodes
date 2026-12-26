@@ -447,12 +447,12 @@ async function handleNodes(request, env) {
     }
   }
   // 服务端最终口径：三平台全通 + 有国内延迟 + 有速度 + 国内 TCP/TLS 实测可达 才展示
-  const cnBlocked = (n) => { if (!n) return true; const sec = String(n.security || "").toLowerCase(); const sni = String(n.sni || n.server_name || n.host || "").toLowerCase(); return n.cn_tcp_ok === false || n.cn_sni_ok === false || !(sec === "tls" || sec === "reality") || sni.includes("pages.dev") || sni.includes("workers.dev") || sni.includes("trycloudflare") || (sec === "tls" && n.cn_sni_ok !== true) || !isNum(n.twitter_ms) || n.twitter_ms > 1200; };
-  let usable = stale ? [] : rawNodes.filter(n => n && n.usable && n.ok_google && n.ok_youtube && n.ok_twitter && isNum(n.cn_ms) && n.cn_ms <= 300 && isNum(n.speed_mbps) && n.speed_mbps >= 0.6 && (n.cn_probes == null || n.cn_probes >= 2) && !cnBlocked(n)); usable = [...new Map(usable.sort((a,b)=>b.cn_ms-a.cn_ms).map(n=>[(n.exit_ip||n.host+":"+n.port),n])).values()]; usable = [...new Map(usable.map(n=>[n.host+":"+n.port,n])).values()];
+  const cnBlocked = (n) => { if (!n) return true; const sec = String(n.security || "").toLowerCase(); const sni = String(n.sni || n.server_name || n.host || "").toLowerCase(); return n.cn_tcp_ok !== true || !(Number(n.cn_probes) >= 2) || n.cn_sni_ok === false || !(sec === "tls" || sec === "reality") || sni.includes("pages.dev") || sni.includes("workers.dev") || sni.includes("trycloudflare"); };
+  let usable = stale ? [] : rawNodes.filter(n => n && n.usable && n.ok_google && n.ok_youtube && n.ok_twitter && !cnBlocked(n)); usable = [...new Map(usable.sort((a,b)=>((isNum(a.speed_mbps)?a.speed_mbps:-1e15)-(isNum(b.speed_mbps)?b.speed_mbps:-1e15))||((isNum(b.cn_ms)?b.cn_ms:1e15)-(isNum(a.cn_ms)?a.cn_ms:1e15))).map(n=>[(n.exit_ip||n.host+":"+n.port),n])).values()]; usable = [...new Map(usable.map(n=>[n.host+":"+n.port,n])).values()];
   // 按国内延迟升序（最低第一）；同延迟新节点优先、再速度降序
-  usable.sort((a, b) => (a.cn_ms - b.cn_ms)
-    || ((!!a.is_new === !!b.is_new) ? 0 : (a.is_new ? -1 : 1))
-    || ((b.speed_mbps || 0) - (a.speed_mbps || 0)));
+  usable.sort((a, b) => ((isNum(b.speed_mbps) ? b.speed_mbps : -1e15) - (isNum(a.speed_mbps) ? a.speed_mbps : -1e15))
+    || ((isNum(a.cn_ms) ? a.cn_ms : 1e15) - (isNum(b.cn_ms) ? b.cn_ms : 1e15))
+    || String(a.host || "").localeCompare(String(b.host || "")));
   // 按国内延迟顺序重新编号（同步改 uri 备注）
   const out = usable.map((n, i) => {
     const label = "share1223-" + (i + 1);
