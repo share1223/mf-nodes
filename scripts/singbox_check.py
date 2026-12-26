@@ -115,7 +115,7 @@ def fetch_from_worker(timeout: int = 90) -> tuple[list[str] | None, int]:
     return None, 0
 
 
-def fetch_sources(timeout: int = 20) -> tuple[list[tuple[str, str]], int]:
+def _fetch_base_sources(timeout: int = 20) -> tuple[list[tuple[str, str]], int]:
     """并行抓取 sources.txt 里的全部源，返回 ([(url, 文本), ...], 成功数)；失败 URL 打印便于排查。"""
     def one(u):
         try:
@@ -326,6 +326,18 @@ def parse_clash_proxies(txt: str) -> list[dict]:
         except Exception:
             continue
     return out
+
+
+def fetch_sources(timeout=20):
+    pairs, ok = _fetch_base_sources(timeout=timeout)
+    try:
+        import expand_sources
+        extra_pairs, extra_ok = expand_sources.fetch_expanded_pairs()
+    except Exception as e:
+        print(f"[expand] failed, base sources only: {e}", flush=True)
+        return pairs, ok
+    print(f"[expand] merged sources ok={ok}+{extra_ok}", flush=True)
+    return pairs + extra_pairs, ok + extra_ok
 
 
 def load_nodes(cache_path: str | None = None, origin: str = "worker") -> tuple[list[dict], int, int]:
@@ -972,7 +984,7 @@ def globalping_cn_reach_probe(nodes: list[dict], workers: int = 10) -> dict:
             sec = n.get("security", ""); out["sni_ok"] = _tls_ok if sec == "tls" else None
             if sec == "tls" and sni and sni != n["host"] and not re.match(r"^\d+\.\d+\.\d+\.\d+$", sni):
                 _sni_tcp, sni_tls, sdetail, serr, _sni_ms, _sni_probes = _gp_http_probe(sni, int(n["port"]), "HTTPS")
-                out["sni_ok"] = sni_tls if sni_tls is not None else None
+                out["sni_ok"] = sni_tls if sni_tls is not None else out["sni_ok"]
                 if sni_tls is False:
                     out["_sni_detail"] = sdetail
                     out["_sni_err"] = serr
