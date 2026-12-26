@@ -607,7 +607,7 @@ export default {
       }
       if (url.pathname === "/api/dispatch" && request.method === "POST") {
         const key = request.headers.get("x-cron-key") || "";
-        
+if(!env.GITHUB_PAT||key!==env.GITHUB_PAT)return/**/json({ok:false,error:'forbidden'},403);        
         if(url.pathname==='/api/whoami'||url.pathname==='/api/feedback')return/**/handleVisitor(request,env,url.pathname);if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
         return json(await dispatchRefresh(env));
       }
