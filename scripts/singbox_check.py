@@ -966,19 +966,19 @@ def globalping_cn_reach_probe(nodes: list[dict], workers: int = 10) -> dict:
             out["_detail"] = detail
             out["_err"] = err
             return key, out
-        # SNI 域名视角：仅对 tls 且 sni 是与 host 不同的域名做（必须 TLS 握手完成才算通）
-        uri = n.get("uri", "")
-        sni = q(uri, "sni") or n.get("sni") or ""
-        sec = n.get("security", ""); out["sni_ok"] = _tls_ok if sec == "tls" else None
-        if sec == "tls" and sni and sni != n["host"] and not re.match(r"^\d+\.\d+\.\d+\.\d+$", sni):
-            _sni_tcp, sni_tls, sdetail, serr, _sni_ms, _sni_probes = _gp_http_probe(sni, int(n["port"]), "HTTPS")
-            out["sni_ok"] = sni_tls if sni_tls is not None else None
-            if sni_tls is False:
-                out["_sni_detail"] = sdetail
-                out["_sni_err"] = serr
-          
+            # SNI 域名视角：仅对 tls 且 sni 是与 host 不同的域名做（必须 TLS 握手完成才算通）
+            uri = n.get("uri", "")
+            sni = q(uri, "sni") or n.get("sni") or ""
+            sec = n.get("security", ""); out["sni_ok"] = _tls_ok if sec == "tls" else None
+            if sec == "tls" and sni and sni != n["host"] and not re.match(r"^\d+\.\d+\.\d+\.\d+$", sni):
+                _sni_tcp, sni_tls, sdetail, serr, _sni_ms, _sni_probes = _gp_http_probe(sni, int(n["port"]), "HTTPS")
+                out["sni_ok"] = sni_tls if sni_tls is not None else None
+                if sni_tls is False:
+                    out["_sni_detail"] = sdetail
+                    out["_sni_err"] = serr
               
-    	return key, out
+                  
+        return key, out
 
     res = {}
     errs = {}
