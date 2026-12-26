@@ -122,7 +122,7 @@ def _select_cn(results, total=40):
     # Globalping 500/h, every 30min, 3 locations/node: 40*3*2=240/h
     def sites(r):
         return sum(bool(r.get(k)) for k in ('ok_google', 'ok_youtube', 'ok_twitter'))
-    pool = [r for r in results if (r.get('speed_mbps') or 0) >= 0.6 and sites(r) >= 1]
+    pool = [r for r in results if sites(r) >= 1]
     pool.sort(key=lambda r: (-sites(r), -(r.get('speed_mbps') or 0), r.get('google_ms') or 9999))
     tls = [r for r in pool if _is_tls_ws(r) and not _is_reality(r)]
     real = [r for r in pool if _is_reality(r)]
@@ -1305,10 +1305,10 @@ def main():
                 r["cn_tcp_ok"] = None
                 r["cn_sni_ok"] = None
             results = _retest_strict(args.singbox, results, args.workers); usable_res = [r for r in results if r.get("usable")]; reach_cand = _select_cn(results, 40)
-            reach_cand.sort(key=lambda r: (-float(r["speed_mbps"]), float(r.get("google_ms") or 9e9)))
+            reach_cand.sort(key=lambda r: (-float(r.get("speed_mbps") or -1), float(r.get("google_ms") or 9e9)))
             _div = []; _port_cnt = {}; _net_cnt = {}
             for r in reach_cand:
-                if float(r["speed_mbps"]) < 0.6: continue
+                if False:  # speed 缺失/慢不误杀，排序靠后 continue
                 _p = str(r.get("port")); _net = ".".join(str(r.get("host","")).split(".")[:3])
                 if _port_cnt.get(_p, 0) >= 5 or _net_cnt.get(_net, 0) >= 2: continue
                 _port_cnt[_p] = _port_cnt.get(_p, 0) + 1; _net_cnt[_net] = _net_cnt.get(_net, 0) + 1
