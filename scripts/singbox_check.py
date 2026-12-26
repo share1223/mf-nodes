@@ -1143,11 +1143,11 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
         return isinstance(v, (int, float)) and v == v
 
     base = [n for n in data["nodes"]
-            if n.get("usable") and _has_num(n.get("cn_ms")) and _has_num(n.get("speed_mbps"))]
-    # 国内 TCP/TLS 实测不可达（被墙）的节点剔除：只有明确 False 才剔除，None（未探测/限流）保留
-    base = [n for n in base if n.get("cn_tcp_ok") and (n.get("cn_probes") or 0) >= 2 and n.get("cn_sni_ok") is not False and n.get("ok_google") and n.get("ok_youtube") and n.get("ok_twitter") and str(n.get("security") or "").lower() in ("tls", "reality") and not any(x in str(n.get("sni") or n.get("server_name") or n.get("host") or "").lower() for x in ("pages.dev", "workers.dev", "trycloudflare")) and (str(n.get("security") or "").lower() != "tls" or n.get("cn_sni_ok") is True) and isinstance(n.get("twitter_ms"), (int, float)) and n["twitter_ms"] <= 1200]
-    FAST_SPEED_MIN, FAST_CN_MAX = 0.6, 300.0
-    usable = [n for n in base if n["speed_mbps"] >= FAST_SPEED_MIN and n["cn_ms"] <= FAST_CN_MAX]
+            if n.get("usable")]
+    # 国内 TCP/TLS 实测不可达（被墙）的节点剔除：cn_tcp_ok 须 True 且 cn_probes>=2；cn_sni_ok 明确 False 才剔除
+    base = [n for n in base if n.get("cn_tcp_ok") is True and (n.get("cn_probes") or 0) >= 2 and n.get("cn_sni_ok") is not False and n.get("ok_google") and n.get("ok_youtube") and n.get("ok_twitter") and str(n.get("security") or "").lower() in ("tls", "reality") and not any(x in str(n.get("sni") or n.get("server_name") or n.get("host") or "").lower() for x in ("pages.dev", "workers.dev", "trycloudflare"))]
+    # 不再设 speed/cn_ms/twitter_ms 硬门槛；缺失值排序靠后
+    usable = list(base)  # cn_ms/speed/twitter_ms 缺失不误杀，排序时缺失靠后
     if not usable:
         usable = []  # strict only: no 0.6/400 fallback
     if not usable:
@@ -1162,9 +1162,9 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
         return v if isinstance(v, (int, float)) else 0.0
 
     def _sort_key(n):
-        return (_cn(n), 1 if n.get("_prev") else 0, -_spd(n), n.get("host", ""))
+        return (0 if _has_num(n.get("speed_mbps")) else 1, -_spd(n), _cn(n), n.get("host", ""))
 
-    usable = list({(n.get("exit_ip") or (n.get("host"), n.get("port"))): n for n in sorted(usable, key=lambda x: -(x.get("cn_ms") or 9999))}.values()); usable = list({(n.get("host"), n.get("port")): n for n in usable}.values()); labels = {}; labels = {}
+    usable = list({(n.get("exit_ip") or (n.get("host"), n.get("port"))): n for n in sorted(usable, key=lambda x: ((_spd(x) if _has_num(x.get("speed_mbps")) else -1e15), -_cn(x)))}.values()); usable = list({(n.get("host"), n.get("port")): n for n in usable}.values()); labels = {}; labels = {}
     for i, n in enumerate(sorted(usable, key=_sort_key), 1):
         labels[(n["host"], n["port"])] = "share1223-%d" % i
 
