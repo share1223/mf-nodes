@@ -87,6 +87,90 @@ SPEED_MAX_SECONDS = 8.0      # 测速窗口上限，避免慢节点拖太久
 # 每节点测速时的本地混合代理端口（多 worker 并行时用不同端口）
 PORT_BASE = 19100
 WORKERS = 8
+
+
+def _sec_typ(n):
+    return (str(n.get('security') or '').lower(), str(n.get('type') or 'tcp').lower())
+
+
+def _is_tls_ws(n):
+    sec, typ = _sec_typ(n)
+    return sec == 'tls' or typ in ('ws', 'grpc', 'httpupgrade', 'xhttp')
+
+
+def _is_reality(n):
+    return _sec_typ(n)[0] == 'reality'
+
+
+def _select_quota(nodes, limit):
+    # tested candidate quota: tls/ws at least half, reality at most half
+    tls = [n for n in nodes if _is_tls_ws(n) and not _is_reality(n)]
+    real = [n for n in nodes if _is_reality(n)]
+    seen = {id(n) for n in tls + real}
+    other = [n for n in nodes if id(n) not in seen]
+    sel = tls[:(limit + 1) // 2] + real[:limit // 2]
+    chosen = {id(n) for n in sel}
+    for n in other + tls + real:
+        if len(sel) >= limit:
+            break
+        if id(n) not in chosen:
+            sel.append(n); chosen.add(id(n))
+    return sel[:limit]
+
+
+def _select_cn(results, total=40):
+    # Globalping 500/h, every 30min, 3 locations/node: 40*3*2=240/h
+    def sites(r):
+        return sum(bool(r.get(k)) for k in ('ok_google', 'ok_youtube', 'ok_twitter'))
+    pool = [r for r in results if (r.get('speed_mbps') or 0) >= 0.6 and sites(r) >= 2]
+    pool.sort(key=lambda r: (-sites(r), -(r.get('speed_mbps') or 0), r.get('google_ms') or 9999))
+    tls = [r for r in pool if _is_tls_ws(r) and not _is_reality(r)]
+    real = [r for r in pool if _is_reality(r)]
+    seen = {id(r) for r in tls + real}
+    other = [r for r in pool if id(r) not in seen]
+    sel, port_cnt, net_cnt = [], {}, {}
+    def try_add(r):
+        if any(r is x for x in sel):
+            return False
+        host = str(r.get('host') or '')
+        parts = host.split('.')
+        net = '.'.join(parts[:3]) if len(parts) == 4 and all(p.isdigit() for p in parts) else host
+        port = r.get('port')
+        if port_cnt.get(port, 0) >= 5 or net_cnt.get(net, 0) >= 2:
+            return False
+        sel.append(r); port_cnt[port] = port_cnt.get(port, 0) + 1; net_cnt[net] = net_cnt.get(net, 0) + 1
+        return True
+    for r in tls:
+        if sum(1 for x in sel if _is_tls_ws(x)) >= total // 2:
+            break
+        try_add(r)
+    for r in real:
+        if len(sel) >= total or sum(1 for x in sel if _is_reality(x)) >= total // 2:
+            break
+        try_add(r)
+    for r in tls + other:
+        if len(sel) >= total:
+            break
+        if not _is_tls_ws(r) and sum(1 for x in sel if not _is_tls_ws(x)) >= sum(1 for x in sel if _is_tls_ws(x)):
+            continue
+        try_add(r)
+    print(f'cn candidates={len(sel)} tls_ws={sum(1 for x in sel if _is_tls_ws(x))} reality={sum(1 for x in sel if _is_reality(x))} pool={len(pool)}', flush=True)
+    return sel
+
+
+def _promote_cn(sb, results, workers=8):
+    # cn pass but not 3-site initially: strict retest, must pass 3-site+speed to become usable
+    cand = [r for r in results if r.get('cn_tcp_ok') and r.get('cn_sni_ok') and not r.get('usable')]
+    if not cand:
+        return results
+    re = {r.get('uid'): r for r in run_checks(sb, [n for n in (parse_vless(r.get('uri') or '') for r in cand) if n], len(cand), workers)}
+    for r in cand:
+        rr = re.get(r.get('uid'))
+        if rr:
+            cn = {k: v for k, v in r.items() if k.startswith('cn_')}
+            r.update(rr); r.update(cn)
+    print(f'cn promote retest={len(cand)} usable_now={sum(1 for r in cand if r.get("usable"))}', flush=True)
+    return results
 def _retest_strict(sb, results, workers=8): cand=list({(r.get('host'),r.get('port')):r for r in results if r.get('usable') and (r.get('speed_mbps') or 0)>=1}.values()); cand=list({(r.get('exit_ip') or (r.get('host'),r.get('port'))):r for r in cand}.values()); re={r['uid']:r for r in run_checks(sb,cand,len(cand),workers)} if cand else {}; [r.update({'usable':bool(re.get(r['uid'],{}).get('usable')),'ok_google':bool(re.get(r['uid'],{}).get('ok_google')),'ok_youtube':bool(re.get(r['uid'],{}).get('ok_youtube')),'ok_twitter':bool(re.get(r['uid'],{}).get('ok_twitter')),'google_ms':re.get(r['uid'],{}).get('google_ms'),'youtube_ms':re.get(r['uid'],{}).get('youtube_ms'),'twitter_ms':re.get(r['uid'],{}).get('twitter_ms'),'speed_mbps':min(r.get('speed_mbps') or 0,re.get(r['uid'],{}).get('speed_mbps') or 0),'exit_ip':re.get(r['uid'],{}).get('exit_ip') or r.get('exit_ip')}) for r in cand]; print('strict retest done',flush=True); return results #cand=list({(r.get('host'),r.get('port')):r for r in results if r.get('usable') and (r.get('speed_mbps') or 0)>=1}.values())
         #cand=list({(r.get('exit_ip') or (r.get('host'),r.get('port'))):r for r in cand}.values())
         #re={r['uid']:r for r in run_checks(sb,cand,len(cand),workers)} if cand else {}
@@ -687,7 +771,7 @@ def test_node(sb: str, node: dict, mixed_port: int, tmpdir: str, timeout: float 
 
 def run_checks(sb: str, nodes: list[dict], limit: int, workers: int) -> list[dict]:
     tmpdir = tempfile.mkdtemp(prefix="mf_sb_")
-    cand = nodes[:limit]
+    cand = _select_quota(nodes, limit) if limit else nodes
     results: list[dict] = []
     lock = threading.Lock()
     port_slots = list(range(PORT_BASE, PORT_BASE + workers))
@@ -1194,7 +1278,7 @@ def main():
     st_map = load_source_stats()
     quota = max(0, args.limit - head_n)
     if quota and len(tail) > quota:
-        picked = weighted_sample(tail, quota, lambda n: source_weight(st_map, n.get("_src", "")), rng)
+        picked = weighted_sample(tail, min(len(tail), quota * 3), lambda n: source_weight(st_map, n.get("_src", "")), rng)
         print(f"   按来源质量加权抽样 {len(picked)}/{len(tail)} 个候选（已统计 {len(st_map)} 个源）")
     else:
         picked = list(tail)
@@ -1210,7 +1294,7 @@ def main():
     data = write_report(nodes, results, nok, args.out)
     if args.web_out:
         usable_res = [r for r in data["nodes"] if r.get("usable")]
-        if usable_res and not args.no_cn_probe:
+        if not args.no_cn_probe:
             # 国内延迟 + 国内可达性一次探测完成：用 Globalping 大陆 probe 对节点真实端口做 TCP 握手，
             # timings.tcp 即国内延迟 cn_ms（比 ICMP ping 更贴合代理实际连接，且不受 ICMP 单独被墙影响），
             # 同时可识别 TCP 不通 / TLS SNI 被 RST 的被墙节点。
@@ -1220,7 +1304,7 @@ def main():
                 r["cn_ms"] = None
                 r["cn_tcp_ok"] = None
                 r["cn_sni_ok"] = None
-            results = _retest_strict(args.singbox, results, args.workers); usable_res = [r for r in results if r.get("usable")]; reach_cand = [r for r in usable_res if isinstance(r.get("speed_mbps"), (int, float))]
+            results = _retest_strict(args.singbox, results, args.workers); usable_res = [r for r in results if r.get("usable")]; reach_cand = _select_cn(results, 40)
             reach_cand.sort(key=lambda r: (-float(r["speed_mbps"]), float(r.get("google_ms") or 9e9)))
             _div = []; _port_cnt = {}; _net_cnt = {}
             for r in reach_cand:
@@ -1291,7 +1375,8 @@ def main():
             print(f"   国内 TCP/TLS 可达 {ok_cn}/{len(reach_cand)} 个，剔除 {blocked} 个，耗时 {time.time()-t_cn:.0f}s", flush=True)
             if ok_cn:
                 data["cn_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        wp = write_web_data(data, args.web_out)
+        results = _promote_cn(args.singbox, results, args.workers)
+    wp = write_web_data(data, args.web_out)
         print(f"   前端端到端数据已写入 {wp}")
         # 更新来源质量统计（供下一轮加权抽样）
         try:
