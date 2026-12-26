@@ -976,7 +976,7 @@ def globalping_cn_reach_probe(nodes: list[dict], workers: int = 10) -> dict:
             if sni_tls is False:
                 out["_sni_detail"] = sdetail
                 out["_sni_err"] = serr
-        elif sec == "tls":
+          elif sec == "tls":
               out["sni_ok"] = _tls_ok
           return key, out
 
