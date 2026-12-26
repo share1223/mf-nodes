@@ -415,15 +415,42 @@ async function dispatchRefresh(env) {
 // 服务端完成：KV 国内延迟回退合并 → 过滤（三平台全通 + 有国内延迟 + 有速度）→ 按国内延迟升序重新编号 share1223-N。
 // ---------------------------------------------------------------------------
 const CN_KV_KEY = "cn:latest";
+const NODE_DATA_URLS = [
+  "https://raw.githubusercontent.com/share1223/mf-nodes/main/data/e2e.json",
+  "https://cdn.jsdelivr.net/gh/share1223/mf-nodes@main/data/e2e.json"
+];
+let nodeDataCache = { ts: 0, data: null };
+
+// 数据源优先 GitHub raw（workflow 每轮 commit 回仓库），彻底绕开 Cloudflare KV 免费写配额 429；
+// KV（e2e:data）仅作回退。边缘缓存 2 分钟防止每请求回源。
+async function loadNodeData(env) {
+  const now = Date.now();
+  if (nodeDataCache.data && now - nodeDataCache.ts < 2 * 60 * 1000) return nodeDataCache.data;
+  for (const u of NODE_DATA_URLS) {
+    try {
+      const r = await fetch(u, {
+        cf: { cacheTtl: 60 },
+        headers: { "User-Agent": "mf-nodes", "Cache-Control": "no-cache" }
+      });
+      if (r.ok) {
+        const d = await r.json();
+        if (d && Array.isArray(d.nodes)) {
+          nodeDataCache = { ts: now, data: d };
+          return d;
+        }
+      }
+    } catch (e) {}
+  }
+  try {
+    if (env.CN_KV) return await env.CN_KV.get("e2e:data", { type: "json", cacheTtl: 0 });
+  } catch (e) {}
+  return null;
+}
 
 function isNum(v) { return typeof v === "number" && isFinite(v); }
 
 async function handleNodes(request, env) {
-  // 节点数据存 KV（key: e2e:data），不再打包进 Worker bundle（bundle 里不含 vless 数据）
-  let data = null;
-  try {
-    if (env.CN_KV) data = await env.CN_KV.get("e2e:data", { type: "json" });
-  } catch (e) { data = null; }
+  let data = await loadNodeData(env);
   if (!data || !Array.isArray(data.nodes)) {
     return json({ ok: false, error: "no data yet" }, 503);
   }

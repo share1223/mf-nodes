@@ -72,6 +72,9 @@ jobs:
             --no-report
 
       - name: Upload node data to KV
+        # KV 免费写配额耗尽（429 code 10048）时不得阻断后续部署与仓库回写：
+        # Worker 已改为优先从 GitHub raw 读 data/e2e.json
+        continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
