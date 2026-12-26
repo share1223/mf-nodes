@@ -1,4 +1,4 @@
-import{handleVisitor}from'./visitor-api.js';
+
 // mf-nodes — VLESS 免费节点抓取 / 实测 / 选择 / 导出（Cloudflare Workers）
 // 静态页由 Workers Assets（public/index.html）提供
 // 接口：
@@ -60,7 +60,7 @@ function parseVless(uri) {
   const m = uri.match(/^vless:\/\/([^@]+)@([^:/?#]+):(\d+)(.*)$/);
   if (!m) return null;
   const uid = m[1], host = m[2], port = parseInt(m[3], 10);
-  if (!(port > 0 && port < 65536)) return null;
+  if (!(port > 0 && port < 65536) || port === 443) return null;
   let rest = m[4] || "", frag = "";
   const hi = rest.indexOf("#");
   if (hi >= 0) { frag = rest.slice(hi + 1); rest = rest.slice(0, hi); }
@@ -449,7 +449,7 @@ async function handleNodes(request, env) {
   }
   // 服务端最终口径：三平台全通 + 有国内延迟 + 有速度 + 国内 TCP/TLS 实测可达 才展示
   const cnBlocked = (n) => { if (!n) return true; const sec = String(n.security || "").toLowerCase(); const sni = String(n.sni || n.server_name || n.host || "").toLowerCase(); return n.cn_tcp_ok !== true || !(Number(n.cn_probes) >= 2) || n.cn_sni_ok === false || !(sec === "tls" || sec === "reality") || sni.includes("pages.dev") || sni.includes("workers.dev") || sni.includes("trycloudflare"); };
-  let usable = stale ? [] : rawNodes.filter(n => n && n.usable && n.ok_google && n.ok_youtube && n.ok_twitter && !cnBlocked(n)); usable = [...new Map(usable.sort((a,b)=>((isNum(a.speed_mbps)?a.speed_mbps:-1e15)-(isNum(b.speed_mbps)?b.speed_mbps:-1e15))||((isNum(b.cn_ms)?b.cn_ms:1e15)-(isNum(a.cn_ms)?a.cn_ms:1e15))).map(n=>[(n.exit_ip||n.host+":"+n.port),n])).values()]; usable = [...new Map(usable.map(n=>[n.host+":"+n.port,n])).values()];
+  let usable = stale ? [] : rawNodes.filter(n => n && n.usable && n.ok_google && n.ok_youtube && n.ok_twitter && Number(n.port) !== 443 && !cnBlocked(n)); usable = [...new Map(usable.sort((a,b)=>((isNum(a.speed_mbps)?a.speed_mbps:-1e15)-(isNum(b.speed_mbps)?b.speed_mbps:-1e15))||((isNum(b.cn_ms)?b.cn_ms:1e15)-(isNum(a.cn_ms)?a.cn_ms:1e15))).map(n=>[(n.exit_ip||n.host+":"+n.port),n])).values()]; usable = [...new Map(usable.map(n=>[n.host+":"+n.port,n])).values()];
   // 按国内延迟升序（最低第一）；同延迟新节点优先、再速度降序
   usable.sort((a, b) => ((isNum(b.speed_mbps) ? b.speed_mbps : -1e15) - (isNum(a.speed_mbps) ? a.speed_mbps : -1e15))
     || ((isNum(a.cn_ms) ? a.cn_ms : 1e15) - (isNum(b.cn_ms) ? b.cn_ms : 1e15))
@@ -608,10 +608,10 @@ export default {
       if (url.pathname === "/api/dispatch" && request.method === "POST") {
         const key = request.headers.get("x-cron-key") || "";
 if(!env.GITHUB_PAT||key!==env.GITHUB_PAT)return/**/json({ok:false,error:'forbidden'},403);        
-        if(url.pathname==='/api/whoami'||url.pathname==='/api/feedback')return/**/handleVisitor(request,env,url.pathname);if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
+        if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
         return json(await dispatchRefresh(env));
       }
-      if(url.pathname==='/api/whoami'||url.pathname==='/api/feedback')return/**/handleVisitor(request,env,url.pathname);
+      
       if (url.pathname === "/api/nodes") return handleNodes(request, env);
       if (url.pathname === "/e2e.json") return json({ ok: false, error: "e2e.json is no longer public; use /api/nodes" }, 410);
       if (url.pathname === "/api/cn-probe" && request.method === "POST") {
