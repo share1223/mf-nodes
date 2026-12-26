@@ -1308,7 +1308,7 @@ def main():
             reach_cand.sort(key=lambda r: (-float(r.get("speed_mbps") or -1), float(r.get("google_ms") or 9e9)))
             _div = []; _port_cnt = {}; _net_cnt = {}
             for r in reach_cand:
-                if False:  # speed 缺失/慢不误杀，排序靠后 continue
+                pass  # speed 缺失/慢不误杀，排序靠后
                 _p = str(r.get("port")); _net = ".".join(str(r.get("host","")).split(".")[:3])
                 if _port_cnt.get(_p, 0) >= 5 or _net_cnt.get(_net, 0) >= 2: continue
                 _port_cnt[_p] = _port_cnt.get(_p, 0) + 1; _net_cnt[_net] = _net_cnt.get(_net, 0) + 1
