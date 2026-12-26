@@ -16,7 +16,7 @@ on:
       limit:
         description: '候选节点数量'
         required: false
-        default: '300'
+        default: '600'
 
 
 concurrency:
@@ -64,7 +64,7 @@ jobs:
           python scripts/singbox_check.py \
             --singbox ./sing-box-1.14.10-linux-amd64/sing-box \
             --origin github \
-            --limit ${{ inputs.limit || 300 }} \
+            --limit ${{ inputs.limit || 600 }} \
             --workers 8 \
             ${{ inputs.fresh == 'true' && '--no-prev' || '' }} \
             --out _sb_auto.json \
