@@ -1,3 +1,6 @@
+
+// 兼容 /api/nodes 顶层字段：补 e2e 与 speed_mb，供下方排序/显示 cn、推特延迟与速度
+(function(){var f=window.fetch;window.fetch=function(u,o){return f(u,o).then(function(r){if(String(u).indexOf('/api/nodes')<0)return r;return r.clone().json().then(function(d){(d.nodes||[]).forEach(function(n){n.e2e=n;n.speed_mb=n.speed_mbps;});return new Response(JSON.stringify(d),{headers:{'content-type':'application/json'}});}).catch(function(){return r;});});};})();
 // visitor.js test line
 // visitor.js — 按访客 IP 地区推荐节点 + 浏览器端入口连通测试 + 推特可用反馈
 (function () {
