@@ -1048,7 +1048,7 @@ def write_web_data(data: dict, path: str = r"D:/研究/mf-nodes/data/e2e.json") 
             if n.get("usable") and _has_num(n.get("cn_ms")) and _has_num(n.get("speed_mbps"))]
     # 国内 TCP/TLS 实测不可达（被墙）的节点剔除：只有明确 False 才剔除，None（未探测/限流）保留
     base = [n for n in base if n.get("cn_tcp_ok") and (n.get("cn_probes") or 0) >= 2 and n.get("cn_sni_ok") is not False and n.get("ok_google") and n.get("ok_youtube") and n.get("ok_twitter") and str(n.get("security") or "").lower() in ("tls", "reality") and not any(x in str(n.get("sni") or n.get("server_name") or n.get("host") or "").lower() for x in ("pages.dev", "workers.dev", "trycloudflare")) and (str(n.get("security") or "").lower() != "tls" or n.get("cn_sni_ok") is True) and isinstance(n.get("twitter_ms"), (int, float)) and n["twitter_ms"] <= 1200]
-    FAST_SPEED_MIN, FAST_CN_MAX = 1.0, 300.0
+    FAST_SPEED_MIN, FAST_CN_MAX = 0.6, 300.0
     usable = [n for n in base if n["speed_mbps"] >= FAST_SPEED_MIN and n["cn_ms"] <= FAST_CN_MAX]
     if not usable:
         usable = []  # strict only: no 0.6/400 fallback
@@ -1210,7 +1210,7 @@ def main():
             reach_cand.sort(key=lambda r: (-float(r["speed_mbps"]), float(r.get("google_ms") or 9e9)))
             _div = []; _port_cnt = {}; _net_cnt = {}
             for r in reach_cand:
-                if float(r["speed_mbps"]) < 1.0: continue
+                if float(r["speed_mbps"]) < 0.6: continue
                 _p = str(r.get("port")); _net = ".".join(str(r.get("host","")).split(".")[:3])
                 if _port_cnt.get(_p, 0) >= 5 or _net_cnt.get(_net, 0) >= 2: continue
                 _port_cnt[_p] = _port_cnt.get(_p, 0) + 1; _net_cnt[_net] = _net_cnt.get(_net, 0) + 1
