@@ -1376,7 +1376,7 @@ def main():
             if ok_cn:
                 data["cn_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         results = _promote_cn(args.singbox, results, args.workers)
-    wp = write_web_data(data, args.web_out)
+        wp = write_web_data(data, args.web_out)
         print(f"   前端端到端数据已写入 {wp}")
         # 更新来源质量统计（供下一轮加权抽样）
         try:
