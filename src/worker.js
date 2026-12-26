@@ -1,3 +1,4 @@
+import{handleVisitor}from'./visitor-api.js';
 // mf-nodes — VLESS 免费节点抓取 / 实测 / 选择 / 导出（Cloudflare Workers）
 // 静态页由 Workers Assets（public/index.html）提供
 // 接口：
@@ -587,6 +588,7 @@ export default {
       // 访问口令已停用（用户要求 2026-12-19）：/api/* 公开；/api/dispatch 与 /api/cn-probe 仍各自校验 x-cron-key
       if (url.pathname === "/api/scan") return json(await scan());
       if (url.pathname === "/api/singbox" && request.method === "POST") {
+        
         try {
           const body = await request.json();
           if (body && Array.isArray(body.nodes)) {
@@ -600,13 +602,16 @@ export default {
         } catch (e) { return json({ ok: false, error: String(e).slice(0, 120) }, 400); }
       }
       if (url.pathname === "/api/singbox") {
+        
         return json({ ok: true, e2e: e2eCache ? { generated_at: e2eCache.generated_at, usable: e2eCache.usable, tested: e2eCache.tested, count: e2eCache.nodes.length } : null });
       }
       if (url.pathname === "/api/dispatch" && request.method === "POST") {
         const key = request.headers.get("x-cron-key") || "";
-        if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
+        
+        if(url.pathname==='/api/whoami'||url.pathname==='/api/feedback')return/**/handleVisitor(request,env,url.pathname);if (!env.GITHUB_PAT || key !== env.GITHUB_PAT) return json({ ok: false, error: "forbidden" }, 403);
         return json(await dispatchRefresh(env));
       }
+      if(url.pathname==='/api/whoami'||url.pathname==='/api/feedback')return/**/handleVisitor(request,env,url.pathname);
       if (url.pathname === "/api/nodes") return handleNodes(request, env);
       if (url.pathname === "/e2e.json") return json({ ok: false, error: "e2e.json is no longer public; use /api/nodes" }, 410);
       if (url.pathname === "/api/cn-probe" && request.method === "POST") {
