@@ -122,7 +122,7 @@ def _select_cn(results, total=40):
     # Globalping 500/h, every 30min, 3 locations/node: 40*3*2=240/h
     def sites(r):
         return sum(bool(r.get(k)) for k in ('ok_google', 'ok_youtube', 'ok_twitter'))
-    pool = [r for r in results if (r.get('speed_mbps') or 0) >= 0.6 and sites(r) >= 2]
+    pool = [r for r in results if (r.get('speed_mbps') or 0) >= 0.6 and sites(r) >= 1]
     pool.sort(key=lambda r: (-sites(r), -(r.get('speed_mbps') or 0), r.get('google_ms') or 9999))
     tls = [r for r in pool if _is_tls_ws(r) and not _is_reality(r)]
     real = [r for r in pool if _is_reality(r)]
@@ -160,7 +160,7 @@ def _select_cn(results, total=40):
 
 def _promote_cn(sb, results, workers=8):
     # cn pass but not 3-site initially: strict retest, must pass 3-site+speed to become usable
-    cand = [r for r in results if r.get('cn_tcp_ok') and r.get('cn_sni_ok') and not r.get('usable')]
+    cand = [r for r in results if r.get('cn_tcp_ok') and r.get('cn_sni_ok') is not False and not r.get('usable')]
     if not cand:
         return results
     re = {r.get('uid'): r for r in run_checks(sb, [n for n in (parse_vless(r.get('uri') or '') for r in cand) if n], len(cand), workers)}
