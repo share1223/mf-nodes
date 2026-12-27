@@ -16,7 +16,20 @@ const SOURCES = [
   "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/refs/heads/main/output/v2ray-base64.txt",
   "https://vlessnode.github.io/uploads/2026/12/0-20261212.txt",
   "https://vlessnode.github.io/uploads/2026/12/1-20261212.txt",
-  "https://www.xrayvip.com/free.txt"
+  "https://www.xrayvip.com/free.txt",
+  "https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/protocols/vless.txt",
+  "https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/protocols/vmess.txt",
+  "https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/protocols/trojan.txt",
+  "https://raw.githubusercontent.com/chenzhihan1751-cyber/node-sub-zixf/main/sub/v2ray.txt",
+  "https://raw.githubusercontent.com/chenzhihan1751-cyber/node-sub-zixf/main/sub/base64.txt",
+  "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/all.txt",
+  "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/vless.txt",
+  "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/vmess.txt",
+  "https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/best.txt",
+  "https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list.txt",
+  "https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list_raw.txt",
+  "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt",
+  "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub"
 ];
 
 const CONFIG = {
