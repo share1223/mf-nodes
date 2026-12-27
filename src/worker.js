@@ -500,6 +500,30 @@ function isBlockedNode(n, bl) {
 
 function isNum(v) { return typeof v === "number" && isFinite(v); }
 
+// 高速优先软加权（已按速度降序排好）：≥0.5 Mb/s 优先占同源名额；高速足够（≥3）时
+// 低速节点不硬砍，但同源限 1 个且最多补 6 个。返回 { nodes, fastCount }。
+function applyFastSoftCap(nodes) {
+  const FAST_MIN = 0.5;
+  const isFast = (n) => isNum(n.speed_mbps) && n.speed_mbps >= FAST_MIN;
+  const fastCount = nodes.filter(isFast).length;
+  const richFast = fastCount >= 3;
+  const slowQuota = richFast ? 6 : nodes.length;
+  const groupCount = new Map();
+  let slowKept = 0;
+  const out = nodes.filter(n => {
+    const fast = isFast(n);
+    if (!fast && slowKept >= slowQuota) return false;
+    const g = groupOf(n.host);
+    const cap = fast ? 2 : (richFast ? 1 : 2);
+    const c = groupCount.get(g) || 0;
+    if (c >= cap) return false;
+    groupCount.set(g, c + 1);
+    if (!fast) slowKept++;
+    return true;
+  });
+  return { nodes: out, fastCount };
+}
+
 async function handleNodes(request, env) {
   let data = await loadNodeData(env);
   if (!data || !Array.isArray(data.nodes)) {
@@ -533,15 +557,8 @@ async function handleNodes(request, env) {
   usable.sort((a, b) => ((isNum(b.speed_mbps) ? b.speed_mbps : -1e15) - (isNum(a.speed_mbps) ? a.speed_mbps : -1e15))
     || ((isNum(a.cn_ms) ? a.cn_ms : 1e15) - (isNum(b.cn_ms) ? b.cn_ms : 1e15))
     || String(a.host || "").localeCompare(String(b.host || "")));
-  // 同源上限：同一主域名（IP /24）最多保留 2 个，避免单一服务商批量失效
-  const groupCount = new Map();
-  usable = usable.filter(n => {
-    const g = groupOf(n.host);
-    const c = groupCount.get(g) || 0;
-    if (c >= 2) return false;
-    groupCount.set(g, c + 1);
-    return true;
-  });
+  const capped = applyFastSoftCap(usable);
+  usable = capped.nodes;
   // 按筛选后顺序重新编号（同步改 uri 备注）
   const out = usable.map((n, i) => {
     const label = "share1223-" + (i + 1);
@@ -562,6 +579,7 @@ async function handleNodes(request, env) {
     usable: out.length, stale, age_min: Number.isFinite(ageMs)?Math.round(ageMs/60000):null,
     blocklist_count: bl.hosts.size + bl.domains.size,
     blocklist_at: blocklistCache.at,
+    fast_count: capped.fastCount,
     nodes: out
   });
 }

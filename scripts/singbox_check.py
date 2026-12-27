@@ -247,15 +247,16 @@ def save_source_stats(stats: dict) -> None:
 
 
 def source_weight(stats: dict, url: str) -> float:
-    """源权重：fast 记 3 分、三通记 1 分；平滑处理小样本；未知源 1.0。"""
+    """源权重：高速产出（fast，最终入选节点）记 5 分、三通记 0.8 分；平滑处理小样本；未知源 1.0。
+    高速优先软加权：让历史能产出高速节点的源被抽到更多候选，但不锁死单一来源。"""
     st = stats.get(url) if url else None
     if not isinstance(st, dict) or not st.get("attempts"):
         return 1.0
     att = max(1, int(st.get("attempts", 0)))
     fast = int(st.get("fast", 0))
     ok3 = int(st.get("ok3", 0))
-    score = (fast * 3.0 + ok3 * 1.0 + 0.5) / (att + 2.0)
-    return max(0.05, min(6.0, score * 2.0 + 0.3))
+    score = (fast * 5.0 + ok3 * 0.8 + 0.5) / (att + 2.0)
+    return max(0.05, min(8.0, score * 2.0 + 0.3))
 
 
 def weighted_sample(items: list, k: int, weight_fn, rng) -> list:
