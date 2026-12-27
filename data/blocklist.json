@@ -1,11 +1,25 @@
 {
-  "updated_at": "2026-12-27T01:17:00Z",
+  "updated_at": "2026-12-27T01:20:06Z",
   "note": "本机国内网络实测三平台失败的 host:port（或 host / 主域名），Worker /api/nodes 读取后剔除",
   "hosts": [
     "104.17.165.248:2087",
     "91.108.249.130:2066",
     "hbbwlgc7e.szf-797q4z0thq1j-node.552213.xyz:2105",
-    "ja0nmhsae.szf-797q4z0thq1j-node.552213.xyz:30105"
+    "ja0nmhsae.szf-797q4z0thq1j-node.552213.xyz:30105",
+    "104.26.15.138:2053",
+    "l2a5e3wqe.szf-797q4z0thq1j-node.552213.xyz:19105"
   ],
-  "domains": []
+  "domains": [],
+  "history": {
+    "104.26.15.138:2053": {
+      "ts": 1798334344.7569275,
+      "at": "2026-12-27T01:19:04Z",
+      "reason": "google=ConnectionError, youtube=ConnectionError, x=ConnectionError"
+    },
+    "l2a5e3wqe.szf-797q4z0thq1j-node.552213.xyz:19105": {
+      "ts": 1798334396.7742088,
+      "at": "2026-12-27T01:19:56Z",
+      "reason": "google=ReadTimeout, youtube=ReadTimeout"
+    }
+  }
 }
