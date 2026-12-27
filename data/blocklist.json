@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-27T01:20:06Z",
+  "updated_at": "2026-12-27T01:25:23Z",
   "note": "本机国内网络实测三平台失败的 host:port（或 host / 主域名），Worker /api/nodes 读取后剔除",
   "hosts": [
     "104.17.165.248:2087",
