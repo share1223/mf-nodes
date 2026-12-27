@@ -452,15 +452,16 @@ const BLOCKLIST_URLS = [
   "https://raw.githubusercontent.com/share1223/mf-nodes/main/data/blocklist.json",
   "https://cdn.jsdelivr.net/gh/share1223/mf-nodes@main/data/blocklist.json"
 ];
-let blocklistCache = { ts: 0, data: { hosts: new Set(), domains: new Set() } };
+let blocklistCache = { ts: 0, at: null, data: { hosts: new Set(), domains: new Set() } };
 
 async function loadBlocklist() {
   const now = Date.now();
-  if (blocklistCache.data && now - blocklistCache.ts < 2 * 60 * 1000) return blocklistCache.data;
-  for (const u of BLOCKLIST_URLS) {
+  if (blocklistCache.data && now - blocklistCache.ts < 60 * 1000) return blocklistCache.data;
+  const bust = "?v=" + Math.floor(now / 60000); // 破 CDN 缓存，改 JSON 后 1 分钟内生效
+  for (const base of BLOCKLIST_URLS) {
     try {
-      const r = await fetch(u, {
-        cf: { cacheTtl: 60 },
+      const r = await fetch(base + bust, {
+        cf: { cacheTtl: 0, cacheEverything: false },
         headers: { "User-Agent": "mf-nodes", "Cache-Control": "no-cache" }
       });
       if (!r.ok) continue;
@@ -468,6 +469,7 @@ async function loadBlocklist() {
       if (d && Array.isArray(d.hosts)) {
         blocklistCache = {
           ts: now,
+          at: d.updated_at || null,
           data: {
             hosts: new Set(d.hosts.map(s => String(s || "").toLowerCase()).filter(Boolean)),
             domains: new Set((Array.isArray(d.domains) ? d.domains : []).map(s => String(s || "").toLowerCase()).filter(Boolean))
@@ -559,6 +561,7 @@ async function handleNodes(request, env) {
     tested: data.tested || 0,
     usable: out.length, stale, age_min: Number.isFinite(ageMs)?Math.round(ageMs/60000):null,
     blocklist_count: bl.hosts.size + bl.domains.size,
+    blocklist_at: blocklistCache.at,
     nodes: out
   });
 }
