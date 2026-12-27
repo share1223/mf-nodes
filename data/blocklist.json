@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-27T01:25:23Z",
+  "updated_at": "2026-12-27T01:45:56Z",
   "note": "本机国内网络实测三平台失败的 host:port（或 host / 主域名），Worker /api/nodes 读取后剔除",
   "hosts": [
     "104.17.165.248:2087",
@@ -7,7 +7,10 @@
     "hbbwlgc7e.szf-797q4z0thq1j-node.552213.xyz:2105",
     "ja0nmhsae.szf-797q4z0thq1j-node.552213.xyz:30105",
     "104.26.15.138:2053",
-    "l2a5e3wqe.szf-797q4z0thq1j-node.552213.xyz:19105"
+    "l2a5e3wqe.szf-797q4z0thq1j-node.552213.xyz:19105",
+    "78.17.25.92:2066",
+    "201.58.153.99:2066",
+    "201.58.153.70:2066"
   ],
   "domains": [],
   "history": {
@@ -20,6 +23,21 @@
       "ts": 1798334396.7742088,
       "at": "2026-12-27T01:19:56Z",
       "reason": "google=ReadTimeout, youtube=ReadTimeout"
+    },
+    "78.17.25.92:2066": {
+      "ts": 1798335925.5610538,
+      "at": "2026-12-27T01:45:25Z",
+      "reason": "google=ConnectionError, youtube=ReadTimeout, x=ConnectionError"
+    },
+    "201.58.153.99:2066": {
+      "ts": 1798335950.8257933,
+      "at": "2026-12-27T01:45:50Z",
+      "reason": "google=ConnectionError, youtube=ReadTimeout, x=ConnectionError"
+    },
+    "201.58.153.70:2066": {
+      "ts": 1798335956.812785,
+      "at": "2026-12-27T01:45:56Z",
+      "reason": "google=ConnectionError, youtube=ConnectionError, x=ConnectionError"
     }
   }
 }
