@@ -447,6 +447,55 @@ async function loadNodeData(env) {
   return null;
 }
 
+// 本机国内网络实测反馈黑名单（仓库 data/blocklist.json，改 JSON 即生效，无需重新部署 Worker）
+const BLOCKLIST_URLS = [
+  "https://raw.githubusercontent.com/share1223/mf-nodes/main/data/blocklist.json",
+  "https://cdn.jsdelivr.net/gh/share1223/mf-nodes@main/data/blocklist.json"
+];
+let blocklistCache = { ts: 0, data: { hosts: new Set(), domains: new Set() } };
+
+async function loadBlocklist() {
+  const now = Date.now();
+  if (blocklistCache.data && now - blocklistCache.ts < 2 * 60 * 1000) return blocklistCache.data;
+  for (const u of BLOCKLIST_URLS) {
+    try {
+      const r = await fetch(u, {
+        cf: { cacheTtl: 60 },
+        headers: { "User-Agent": "mf-nodes", "Cache-Control": "no-cache" }
+      });
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d && Array.isArray(d.hosts)) {
+        blocklistCache = {
+          ts: now,
+          data: {
+            hosts: new Set(d.hosts.map(s => String(s || "").toLowerCase()).filter(Boolean)),
+            domains: new Set((Array.isArray(d.domains) ? d.domains : []).map(s => String(s || "").toLowerCase()).filter(Boolean))
+          }
+        };
+        return blocklistCache.data;
+      }
+    } catch (e) {}
+  }
+  return blocklistCache.data; // 回退沿用上次缓存（初始为空）
+}
+
+// 同源分组：域名取 eTLD+1（最后两段），IPv4 取 /24，用于同源最多 2 个
+function groupOf(host) {
+  const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (/^\d+(\.\d+){3}$/.test(h)) return h.split(".").slice(0, 3).join(".");
+  const p = h.split(".").filter(Boolean);
+  return p.length >= 2 ? p.slice(-2).join(".") : h;
+}
+
+function isBlockedNode(n, bl) {
+  const host = String(n.host || "").toLowerCase();
+  if (!host) return true;
+  if (bl.hosts.has(host + ":" + n.port) || bl.hosts.has(host)) return true;
+  const g = groupOf(host);
+  return bl.domains.has(g) || bl.domains.has(host);
+}
+
 function isNum(v) { return typeof v === "number" && isFinite(v); }
 
 async function handleNodes(request, env) {
@@ -476,12 +525,22 @@ async function handleNodes(request, env) {
   }
   // 服务端最终口径：三平台全通 + 有国内延迟 + 有速度 + 国内 TCP/TLS 实测可达 才展示
   const cnBlocked = (n) => { if (!n) return true; const sec = String(n.security || "").toLowerCase(); const sni = String(n.sni || n.server_name || n.host || "").toLowerCase(); return n.cn_tcp_ok !== true || !(Number(n.cn_probes) >= 2) || n.cn_sni_ok === false || !(sec === "tls" || sec === "reality") || sni.includes("pages.dev") || sni.includes("workers.dev") || sni.includes("trycloudflare"); };
-  let usable = stale ? [] : rawNodes.filter(n => n && n.usable && n.ok_google && n.ok_youtube && n.ok_twitter && !cnBlocked(n)); usable = [...new Map(usable.sort((a,b)=>((isNum(a.speed_mbps)?a.speed_mbps:-1e15)-(isNum(b.speed_mbps)?b.speed_mbps:-1e15))||((isNum(b.cn_ms)?b.cn_ms:1e15)-(isNum(a.cn_ms)?a.cn_ms:1e15))).map(n=>[(n.exit_ip||n.host+":"+n.port),n])).values()]; usable = [...new Map(usable.map(n=>[n.host+":"+n.port,n])).values()];
-  // 按国内延迟升序（最低第一）；同延迟新节点优先、再速度降序
+  const bl = await loadBlocklist();
+  let usable = stale ? [] : rawNodes.filter(n => n && n.usable && n.ok_google && n.ok_youtube && n.ok_twitter && !cnBlocked(n) && !isBlockedNode(n, bl)); usable = [...new Map(usable.sort((a,b)=>((isNum(a.speed_mbps)?a.speed_mbps:-1e15)-(isNum(b.speed_mbps)?b.speed_mbps:-1e15))||((isNum(b.cn_ms)?b.cn_ms:1e15)-(isNum(a.cn_ms)?a.cn_ms:1e15))).map(n=>[(n.exit_ip||n.host+":"+n.port),n])).values()]; usable = [...new Map(usable.map(n=>[n.host+":"+n.port,n])).values()];
+  // 排序：速度降序优先、国内延迟升序次之（编号 share1223-N 按此顺序；前端默认按国内延迟升序展示）
   usable.sort((a, b) => ((isNum(b.speed_mbps) ? b.speed_mbps : -1e15) - (isNum(a.speed_mbps) ? a.speed_mbps : -1e15))
     || ((isNum(a.cn_ms) ? a.cn_ms : 1e15) - (isNum(b.cn_ms) ? b.cn_ms : 1e15))
     || String(a.host || "").localeCompare(String(b.host || "")));
-  // 按国内延迟顺序重新编号（同步改 uri 备注）
+  // 同源上限：同一主域名（IP /24）最多保留 2 个，避免单一服务商批量失效
+  const groupCount = new Map();
+  usable = usable.filter(n => {
+    const g = groupOf(n.host);
+    const c = groupCount.get(g) || 0;
+    if (c >= 2) return false;
+    groupCount.set(g, c + 1);
+    return true;
+  });
+  // 按筛选后顺序重新编号（同步改 uri 备注）
   const out = usable.map((n, i) => {
     const label = "share1223-" + (i + 1);
     let uri = String(n.uri || "");
@@ -499,6 +558,7 @@ async function handleNodes(request, env) {
     cn_at: data.cn_at || null,
     tested: data.tested || 0,
     usable: out.length, stale, age_min: Number.isFinite(ageMs)?Math.round(ageMs/60000):null,
+    blocklist_count: bl.hosts.size + bl.domains.size,
     nodes: out
   });
 }
