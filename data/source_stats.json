@@ -25,7 +25,7 @@
 "ok3": 0
 },
 "https://etoneya.su/1": {
-"attempts": 56,
+"attempts": 57,
 "fast": 1,
 "ok3": 2
 },
@@ -60,7 +60,7 @@
 "ok3": 1
 },
 "https://ghafas.github.io/hamyarvpnproxy-sub/vless.txt": {
-"attempts": 26,
+"attempts": 27,
 "fast": 0,
 "ok3": 0
 },
@@ -100,7 +100,7 @@
 "ok3": 4
 },
 "https://hongkongclash.github.io/uploads/2026/12/0-20261223.txt": {
-"attempts": 29,
+"attempts": 31,
 "fast": 0,
 "ok3": 3
 },
@@ -210,7 +210,7 @@
 "ok3": 0
 },
 "https://nilvox.github.io/node-subscription/protocols/vless.txt": {
-"attempts": 76,
+"attempts": 78,
 "fast": 0,
 "ok3": 50
 },
@@ -280,12 +280,12 @@
 "ok3": 11
 },
 "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/by-country/DE.txt": {
-"attempts": 36,
+"attempts": 40,
 "fast": 2,
-"ok3": 9
+"ok3": 11
 },
 "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/reality.txt": {
-"attempts": 170,
+"attempts": 171,
 "fast": 6,
 "ok3": 53
 },
@@ -330,9 +330,9 @@
 "ok3": 3
 },
 "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/meta/configs.txt": {
-"attempts": 183,
+"attempts": 185,
 "fast": 9,
-"ok3": 177
+"ok3": 179
 },
 "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/meta/configs_base64.txt": {
 "attempts": 17,
@@ -355,14 +355,14 @@
 "ok3": 18
 },
 "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/secure/configs_base64.txt": {
-"attempts": 58,
+"attempts": 59,
 "fast": 4,
-"ok3": 40
+"ok3": 41
 },
 "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt": {
-"attempts": 116,
+"attempts": 117,
 "fast": 7,
-"ok3": 92
+"ok3": 93
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/0xRadikal-Free-v2ray-fast.txt": {
 "attempts": 8,
@@ -375,9 +375,9 @@
 "ok3": 4
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/0xRadikal-Free-v2ray-verified.txt": {
-"attempts": 52,
+"attempts": 54,
 "fast": 4,
-"ok3": 23
+"ok3": 25
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-HiN-VPN-vless": {
 "attempts": 1,
@@ -390,9 +390,9 @@
 "ok3": 10
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-V2Hub3-vless": {
-"attempts": 62,
+"attempts": 63,
 "fast": 0,
-"ok3": 2
+"ok3": 3
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-V2rayCollectorLite-vless_iran.txt": {
 "attempts": 40,
@@ -405,7 +405,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-telegram-configs-collector-non-tls": {
-"attempts": 19,
+"attempts": 20,
 "fast": 0,
 "ok3": 1
 },
@@ -415,12 +415,12 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-telegram-configs-collector-vless": {
-"attempts": 332,
+"attempts": 341,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-telegram-configs-collector-ws": {
-"attempts": 228,
+"attempts": 230,
 "fast": 0,
 "ok3": 1
 },
@@ -460,12 +460,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/robin.nscl.ir.txt": {
-"attempts": 83,
+"attempts": 85,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/sinavm-SVM-vless.txt": {
-"attempts": 9,
+"attempts": 10,
 "fast": 0,
 "ok3": 0
 },
@@ -510,7 +510,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/countries/DE.txt": {
-"attempts": 60,
+"attempts": 62,
 "fast": 0,
 "ok3": 0
 },
@@ -610,7 +610,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/countries/SG.txt": {
-"attempts": 19,
+"attempts": 20,
 "fast": 0,
 "ok3": 0
 },
@@ -620,12 +620,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/countries/TR.txt": {
-"attempts": 12,
+"attempts": 13,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/countries/US.txt": {
-"attempts": 104,
+"attempts": 106,
 "fast": 0,
 "ok3": 9
 },
@@ -635,12 +635,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/datacenters/cloudflare.txt": {
-"attempts": 190,
+"attempts": 193,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/datacenters/fastly.txt": {
-"attempts": 22,
+"attempts": 24,
 "fast": 0,
 "ok3": 0
 },
@@ -650,12 +650,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/ipv4.txt": {
-"attempts": 82,
+"attempts": 83,
 "fast": 0,
 "ok3": 1
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/non-tls.txt": {
-"attempts": 203,
+"attempts": 204,
 "fast": 0,
 "ok3": 4
 },
@@ -665,7 +665,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/split/reality.txt": {
-"attempts": 148,
+"attempts": 149,
 "fast": 2,
 "ok3": 27
 },
@@ -745,7 +745,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/10ium-telegram-configs-collector-mixed": {
-"attempts": 26,
+"attempts": 27,
 "fast": 0,
 "ok3": 0
 },
@@ -905,7 +905,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/split/countries/IR.txt": {
-"attempts": 41,
+"attempts": 42,
 "fast": 0,
 "ok3": 0
 },
@@ -925,7 +925,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/split/countries/LT.txt": {
-"attempts": 13,
+"attempts": 14,
 "fast": 0,
 "ok3": 0
 },
@@ -935,7 +935,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/split/countries/NL.txt": {
-"attempts": 45,
+"attempts": 47,
 "fast": 0,
 "ok3": 1
 },
@@ -1020,7 +1020,7 @@
 "ok3": 2
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/split/protocols/vless.txt": {
-"attempts": 224,
+"attempts": 228,
 "fast": 0,
 "ok3": 9
 },
@@ -1035,7 +1035,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/split/tls.txt": {
-"attempts": 116,
+"attempts": 119,
 "fast": 0,
 "ok3": 9
 },
@@ -1105,12 +1105,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/10ium/V2Hub3/refs/heads/main/Split/Normal/reality": {
-"attempts": 313,
+"attempts": 315,
 "fast": 2,
-"ok3": 47
+"ok3": 48
 },
 "https://raw.githubusercontent.com/3000S-HTTP/sNSub/HEAD/output/configs.txt": {
-"attempts": 222,
+"attempts": 225,
 "fast": 0,
 "ok3": 0
 },
@@ -1130,7 +1130,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/6b3478/telegram-configs-collector2/main/channels/networks/ws": {
-"attempts": 38,
+"attempts": 39,
 "fast": 0,
 "ok3": 0
 },
@@ -1160,12 +1160,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/6b3478/telegram-configs-collector2/main/countries/br/mixed": {
-"attempts": 50,
+"attempts": 51,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/6b3478/telegram-configs-collector2/main/countries/cy/mixed": {
-"attempts": 99,
+"attempts": 102,
 "fast": 0,
 "ok3": 0
 },
@@ -1175,7 +1175,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/6b3478/telegram-configs-collector2/main/countries/jo/mixed": {
-"attempts": 9,
+"attempts": 10,
 "fast": 0,
 "ok3": 0
 },
@@ -1240,17 +1240,17 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/6b3478/telegram-configs-collector2/main/protocols/vless": {
-"attempts": 191,
+"attempts": 198,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/6b3478/telegram-configs-collector2/main/splitted/subscribe": {
-"attempts": 207,
+"attempts": 210,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/6b3478/telegram-configs-collector2/main/subscribe/layers/ipv4": {
-"attempts": 243,
+"attempts": 247,
 "fast": 0,
 "ok3": 0
 },
@@ -1275,24 +1275,24 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Abobirec/bezdelnicha-vpn0chek/HEAD/BLACK_VLESS_RUS_mobile.txt": {
-"attempts": 117,
+"attempts": 121,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Abobirec/bezdelnicha-vpn0chek/HEAD/epodonios-all-configs.txt": {
-"attempts": 109,
+"attempts": 113,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Abobirec/bezdelnicha-vpn0chek/HEAD/shabane-kamaji-merged.txt": {
-"attempts": 137,
+"attempts": 140,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Abol-Ghasem/v2ray-sub/main/all.txt": {
-"attempts": 73,
+"attempts": 74,
 "fast": 0,
-"ok3": 59
+"ok3": 60
 },
 "https://raw.githubusercontent.com/Adan03ac/ADAN-V2Ray-Free-Pack/HEAD/subscription.txt": {
 "attempts": 7,
@@ -1310,12 +1310,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Alirewa/V2ray-Configs/main/config.txt": {
-"attempts": 3285,
+"attempts": 3304,
 "fast": 7,
 "ok3": 45
 },
 "https://raw.githubusercontent.com/AmazingCoderA/PypsCFG/main/output/BlackListChecked.b64": {
-"attempts": 109,
+"attempts": 111,
 "fast": 0,
 "ok3": 3
 },
@@ -1330,7 +1330,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/AmazingCoderA/PypsCFG/main/output/LiteBlackListChecked.txt": {
-"attempts": 105,
+"attempts": 107,
 "fast": 0,
 "ok3": 8
 },
@@ -1355,7 +1355,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/AmazingCoderA/PypsCFG/main/output/merged_all_Checked.txt": {
-"attempts": 102,
+"attempts": 104,
 "fast": 0,
 "ok3": 1
 },
@@ -1415,7 +1415,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/all-verified/v2ray-base64-0001.txt": {
-"attempts": 66,
+"attempts": 67,
 "fast": 0,
 "ok3": 11
 },
@@ -1430,14 +1430,14 @@
 "ok3": 5
 },
 "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/stable/v2ray-base64-0002.txt": {
-"attempts": 22,
+"attempts": 23,
 "fast": 1,
 "ok3": 6
 },
 "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/v2ray-base64.txt": {
-"attempts": 9971,
+"attempts": 10025,
 "fast": 133,
-"ok3": 9455
+"ok3": 9509
 },
 "https://raw.githubusercontent.com/AzadNetCH/Clash/main/AzadNet.txt": {
 "attempts": 30,
@@ -1445,9 +1445,9 @@
 "ok3": 3
 },
 "https://raw.githubusercontent.com/BS1388/SUB-USA/main/USA-Vless-%5B%40BS1388%5D.txt": {
-"attempts": 170,
+"attempts": 172,
 "fast": 0,
-"ok3": 153
+"ok3": 154
 },
 "https://raw.githubusercontent.com/BS1388/SUB-USA/main/USA-Vless-%5B%40BS1388%5D_b64.txt": {
 "attempts": 54,
@@ -1455,7 +1455,7 @@
 "ok3": 46
 },
 "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/clashmeta.yaml": {
-"attempts": 2795,
+"attempts": 2803,
 "fast": 20,
 "ok3": 363
 },
@@ -1500,9 +1500,9 @@
 "ok3": 29
 },
 "https://raw.githubusercontent.com/CAA-Family/CAA_V2ray/main/splitted/by-protocol/reality.txt": {
-"attempts": 296,
+"attempts": 298,
 "fast": 0,
-"ok3": 277
+"ok3": 279
 },
 "https://raw.githubusercontent.com/CAA-Family/CAA_V2ray/main/splitted/by-protocol/vless.txt": {
 "attempts": 13,
@@ -1520,9 +1520,9 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/Chm0kes/ssclprlist/main/sslist.txt": {
-"attempts": 978,
-"fast": 51,
-"ok3": 273
+"attempts": 980,
+"fast": 53,
+"ok3": 275
 },
 "https://raw.githubusercontent.com/Created-By/Telegram--Eag1e_YT/refs/heads/main/Hiddify-Next": {
 "attempts": 3,
@@ -1600,7 +1600,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/EEvanescence/4Diana/main/By-protocol/cloudflare.txt": {
-"attempts": 22,
+"attempts": 24,
 "fast": 0,
 "ok3": 1
 },
@@ -1670,9 +1670,9 @@
 "ok3": 2
 },
 "https://raw.githubusercontent.com/EEvanescence/4Diana/refs/heads/main/By-country/TH.txt": {
-"attempts": 50,
+"attempts": 51,
 "fast": 0,
-"ok3": 45
+"ok3": 46
 },
 "https://raw.githubusercontent.com/EEvanescence/4Diana/refs/heads/main/By-country/US.txt": {
 "attempts": 2,
@@ -1695,7 +1695,7 @@
 "ok3": 78
 },
 "https://raw.githubusercontent.com/EPODONIOSz/ARISTON/data/silver.b64": {
-"attempts": 272,
+"attempts": 273,
 "fast": 25,
 "ok3": 183
 },
@@ -1710,17 +1710,17 @@
 "ok3": 7
 },
 "https://raw.githubusercontent.com/EPODONIOSz/ARISTON/data/validated.txt": {
-"attempts": 294,
+"attempts": 297,
 "fast": 17,
-"ok3": 215
+"ok3": 218
 },
 "https://raw.githubusercontent.com/Egor09390/v2ray-all-authors-sub/main/all_16_direct.txt": {
-"attempts": 127,
+"attempts": 129,
 "fast": 0,
 "ok3": 2
 },
 "https://raw.githubusercontent.com/Egor09390/v2ray-all-authors-sub/main/all_configs.txt": {
-"attempts": 251,
+"attempts": 252,
 "fast": 0,
 "ok3": 2
 },
@@ -1815,7 +1815,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/LeilaoMi/AutoMergePublicNodes-Optimized/data/output/all.txt": {
-"attempts": 214,
+"attempts": 216,
 "fast": 0,
 "ok3": 1
 },
@@ -1825,7 +1825,7 @@
 "ok3": 19
 },
 "https://raw.githubusercontent.com/MRT-project/v2ray-configs/HEAD/Splitted-By-Protocol/vless.txt": {
-"attempts": 82,
+"attempts": 84,
 "fast": 0,
 "ok3": 0
 },
@@ -1840,7 +1840,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/configs/vless.txt": {
-"attempts": 30,
+"attempts": 31,
 "fast": 0,
 "ok3": 0
 },
@@ -1885,7 +1885,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/snapshots/reachable/20260820T164559Z-416a3a9b63a5/all.txt": {
-"attempts": 20,
+"attempts": 23,
 "fast": 0,
 "ok3": 0
 },
@@ -1915,7 +1915,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/snapshots/reachable/20260820T205059Z-e095b7999517/all.txt": {
-"attempts": 7,
+"attempts": 8,
 "fast": 0,
 "ok3": 0
 },
@@ -1945,7 +1945,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Mai-kun/vless-sub-hub/main/docs/sub/all.txt": {
-"attempts": 188,
+"attempts": 189,
 "fast": 0,
 "ok3": 61
 },
@@ -2000,32 +2000,32 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub1.txt": {
-"attempts": 456,
+"attempts": 458,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub10.txt": {
-"attempts": 897,
+"attempts": 900,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub11.txt": {
-"attempts": 821,
+"attempts": 824,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub12.txt": {
-"attempts": 823,
+"attempts": 826,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub13.txt": {
-"attempts": 862,
+"attempts": 866,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub14.txt": {
-"attempts": 777,
+"attempts": 780,
 "fast": 0,
 "ok3": 0
 },
@@ -2035,22 +2035,22 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub16.txt": {
-"attempts": 771,
+"attempts": 774,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub17.txt": {
-"attempts": 830,
+"attempts": 831,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub18.txt": {
-"attempts": 882,
+"attempts": 884,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub19.txt": {
-"attempts": 742,
+"attempts": 744,
 "fast": 0,
 "ok3": 0
 },
@@ -2060,7 +2060,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub21.txt": {
-"attempts": 863,
+"attempts": 866,
 "fast": 0,
 "ok3": 0
 },
@@ -2070,22 +2070,22 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub23.txt": {
-"attempts": 828,
+"attempts": 830,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub24.txt": {
-"attempts": 909,
+"attempts": 911,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub25.txt": {
-"attempts": 869,
+"attempts": 872,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub26.txt": {
-"attempts": 375,
+"attempts": 376,
 "fast": 0,
 "ok3": 0
 },
@@ -2105,27 +2105,27 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub5.txt": {
-"attempts": 352,
+"attempts": 353,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub6.txt": {
-"attempts": 853,
+"attempts": 855,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub7.txt": {
-"attempts": 807,
+"attempts": 810,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub8.txt": {
-"attempts": 790,
+"attempts": 792,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/subs/sub9.txt": {
-"attempts": 816,
+"attempts": 820,
 "fast": 0,
 "ok3": 0
 },
@@ -2135,7 +2135,7 @@
 "ok3": 4
 },
 "https://raw.githubusercontent.com/Mehinator/Derafsh/main/derafsh_sub.txt": {
-"attempts": 16,
+"attempts": 17,
 "fast": 0,
 "ok3": 4
 },
@@ -2150,7 +2150,7 @@
 "ok3": 8
 },
 "https://raw.githubusercontent.com/MustafaBaqer/VestraNet-Nodes/main/protocols/vless.txt": {
-"attempts": 493,
+"attempts": 502,
 "fast": 0,
 "ok3": 18
 },
@@ -2170,14 +2170,14 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/static/sub_en": {
-"attempts": 59,
+"attempts": 60,
 "fast": 0,
 "ok3": 1
 },
 "https://raw.githubusercontent.com/ProblemTheCode/SylphNet-public/main/sub/sub.txt": {
-"attempts": 4903,
+"attempts": 4915,
 "fast": 7,
-"ok3": 4656
+"ok3": 4667
 },
 "https://raw.githubusercontent.com/R3ZARAHIMI/tg-v2ray-configs-every2h/main/Config_jo.txt": {
 "attempts": 3,
@@ -2215,7 +2215,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/ae/all.txt": {
-"attempts": 111,
+"attempts": 112,
 "fast": 0,
 "ok3": 0
 },
@@ -2245,7 +2245,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/cz/all.txt": {
-"attempts": 112,
+"attempts": 113,
 "fast": 0,
 "ok3": 0
 },
@@ -2275,7 +2275,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/kr/all.txt": {
-"attempts": 89,
+"attempts": 90,
 "fast": 0,
 "ok3": 0
 },
@@ -2290,7 +2290,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/lt/all.txt": {
-"attempts": 65,
+"attempts": 71,
 "fast": 0,
 "ok3": 0
 },
@@ -2315,7 +2315,7 @@
 "ok3": 99
 },
 "https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/main/Protocols/vless.txt": {
-"attempts": 1548,
+"attempts": 1553,
 "fast": 13,
 "ok3": 184
 },
@@ -2340,7 +2340,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/TheCrowCreature/v2rayExtractor/refs/heads/main/vless.html": {
-"attempts": 381,
+"attempts": 385,
 "fast": 0,
 "ok3": 0
 },
@@ -2350,14 +2350,14 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/VOID-Anonymity/V.O.I.D-VPN_Bypass/refs/heads/main/url_work.txt": {
-"attempts": 59,
+"attempts": 61,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/WLget/V2Ray_configs_64/refs/heads/master/ConfigSub_list.txt": {
-"attempts": 261,
-"fast": 48,
-"ok3": 224
+"attempts": 263,
+"fast": 49,
+"ok3": 226
 },
 "https://raw.githubusercontent.com/WailBoukhari1/nova-configs/main/subscription.txt": {
 "attempts": 13,
@@ -2375,7 +2375,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/Z-ikko/ZikkO-Vpn-configs/main/sub/3.txt": {
-"attempts": 24,
+"attempts": 25,
 "fast": 0,
 "ok3": 0
 },
@@ -2400,7 +2400,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/amirhosseinawaw/v2ray-sub-scanner/subs/by_protocol/vless.txt": {
-"attempts": 1,
+"attempts": 2,
 "fast": 0,
 "ok3": 0
 },
@@ -2440,12 +2440,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/arg9244/V2R-Subs/HEAD/subs/1000/018.txt": {
-"attempts": 57,
+"attempts": 58,
 "fast": 0,
 "ok3": 2
 },
 "https://raw.githubusercontent.com/arg9244/V2R-Subs/HEAD/subs/1000/019.txt": {
-"attempts": 58,
+"attempts": 59,
 "fast": 0,
 "ok3": 0
 },
@@ -2500,7 +2500,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/arg9244/V2R-Subs/HEAD/subs/1000/034.txt": {
-"attempts": 53,
+"attempts": 54,
 "fast": 0,
 "ok3": 0
 },
@@ -2560,9 +2560,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/barry-far/V2ray-Config/main/Splitted-By-Protocol/vless.txt": {
-"attempts": 10085,
+"attempts": 10142,
 "fast": 21,
-"ok3": 1470
+"ok3": 1475
 },
 "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Sub8.txt": {
 "attempts": 1,
@@ -2570,7 +2570,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/bobrinaw/vlessforu/refs/heads/main/working_configs.txt": {
-"attempts": 159,
+"attempts": 162,
 "fast": 15,
 "ok3": 54
 },
@@ -2580,22 +2580,22 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/cbusifabcap/daily_free_vpn/main/Z.txt": {
-"attempts": 8364,
-"fast": 35,
-"ok3": 6651
+"attempts": 8395,
+"fast": 36,
+"ok3": 6679
 },
 "https://raw.githubusercontent.com/cfifBOOM/vpn-sub/sub/ru-vpn-base64.txt": {
-"attempts": 65,
+"attempts": 66,
 "fast": 0,
 "ok3": 5
 },
 "https://raw.githubusercontent.com/cfifBOOM/vpn-sub/sub/ru-vpn-full.txt": {
-"attempts": 245,
+"attempts": 248,
 "fast": 0,
 "ok3": 1
 },
 "https://raw.githubusercontent.com/cfifBOOM/vpn-sub/sub/ru-vpn-safe.txt": {
-"attempts": 68,
+"attempts": 69,
 "fast": 0,
 "ok3": 3
 },
@@ -2620,14 +2620,14 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/chenzhihan1751-cyber/node-sub-zixf/main/sub/v2ray.txt": {
-"attempts": 432,
+"attempts": 433,
 "fast": 2,
-"ok3": 128
+"ok3": 129
 },
 "https://raw.githubusercontent.com/cheshi888/freesub-v2/main/output/v2ray.txt": {
-"attempts": 82,
+"attempts": 83,
 "fast": 0,
-"ok3": 74
+"ok3": 75
 },
 "https://raw.githubusercontent.com/coldwater-10/V2ray-Config/main/Splitted-By-Protocol/vless.txt": {
 "attempts": 6,
@@ -2645,12 +2645,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/coldwater-10/V2ray-Config/main/Sub6.txt": {
-"attempts": 259,
+"attempts": 260,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/cxddgtb/dljdsjq/main/output/nodes.txt": {
-"attempts": 159,
+"attempts": 161,
 "fast": 0,
 "ok3": 3
 },
@@ -2680,9 +2680,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/elvisl8/sub-collector/main/out/merged-v2ray.txt": {
-"attempts": 548,
+"attempts": 553,
 "fast": 40,
-"ok3": 373
+"ok3": 378
 },
 "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt": {
 "attempts": 307,
@@ -2725,9 +2725,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/gbcwror/v2ray-tester/HEAD/configs/vless/vless-1.txt": {
-"attempts": 137,
+"attempts": 139,
 "fast": 0,
-"ok3": 123
+"ok3": 125
 },
 "https://raw.githubusercontent.com/ghostLL/free-nodes/main/subs/free-nodes.base64.txt": {
 "attempts": 11,
@@ -2735,7 +2735,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/grisha-seleznev/free-vless-keys-russia/main/keys.txt": {
-"attempts": 32,
+"attempts": 34,
 "fast": 1,
 "ok3": 15
 },
@@ -2785,7 +2785,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/detailed/vless/8443.txt": {
-"attempts": 89,
+"attempts": 90,
 "fast": 0,
 "ok3": 56
 },
@@ -2810,9 +2810,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/vless.txt": {
-"attempts": 71,
+"attempts": 73,
 "fast": 0,
-"ok3": 28
+"ok3": 29
 },
 "https://raw.githubusercontent.com/hamedp-71/Sub_Checker_Creator/refs/heads/main/final.txt": {
 "attempts": 17,
@@ -2820,7 +2820,7 @@
 "ok3": 14
 },
 "https://raw.githubusercontent.com/happ-tmn/happ-tmn-subscriptions/main/sub/all.txt": {
-"attempts": 154,
+"attempts": 159,
 "fast": 0,
 "ok3": 1
 },
@@ -2830,12 +2830,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/happ-tmn/happ-tmn-subscriptions/main/sub/reality.txt": {
-"attempts": 108,
+"attempts": 109,
 "fast": 0,
 "ok3": 1
 },
 "https://raw.githubusercontent.com/happ-tmn/happ-tmn-subscriptions/main/sub/tcp.txt": {
-"attempts": 114,
+"attempts": 116,
 "fast": 0,
 "ok3": 2
 },
@@ -2850,12 +2850,12 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/happ-tmn/happ-tmn-subscriptions/main/sub/vless/reality-vision.txt": {
-"attempts": 449,
+"attempts": 451,
 "fast": 2,
 "ok3": 16
 },
 "https://raw.githubusercontent.com/happ-tmn/happ-tmn-subscriptions/main/sub/ws.txt": {
-"attempts": 203,
+"attempts": 204,
 "fast": 0,
 "ok3": 0
 },
@@ -2875,14 +2875,14 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/heliataromi/ConfigHub/subscription/vless_base64.txt": {
-"attempts": 22,
+"attempts": 23,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/1.txt": {
-"attempts": 868,
+"attempts": 870,
 "fast": 14,
-"ok3": 674
+"ok3": 676
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/10.txt": {
 "attempts": 13,
@@ -2910,7 +2910,7 @@
 "ok3": 27
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/18.txt": {
-"attempts": 148,
+"attempts": 149,
 "fast": 0,
 "ok3": 0
 },
@@ -2935,22 +2935,22 @@
 "ok3": 406
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/24.txt": {
-"attempts": 1088,
-"fast": 51,
-"ok3": 402
+"attempts": 1094,
+"fast": 52,
+"ok3": 403
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/25.txt": {
-"attempts": 606,
+"attempts": 607,
 "fast": 0,
 "ok3": 3
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/4.txt": {
-"attempts": 879,
+"attempts": 881,
 "fast": 0,
 "ok3": 59
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/5.txt": {
-"attempts": 754,
+"attempts": 755,
 "fast": 16,
 "ok3": 239
 },
@@ -2965,17 +2965,17 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/8.txt": {
-"attempts": 585,
+"attempts": 587,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/histeenn/VLESS-PO-GRIBI/main/deploy/subscriptions/9.txt": {
-"attempts": 599,
+"attempts": 602,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/hulibuld/free-nodes-daily/main/output/base64.txt": {
-"attempts": 74,
+"attempts": 76,
 "fast": 3,
 "ok3": 49
 },
@@ -2990,7 +2990,7 @@
 "ok3": 2
 },
 "https://raw.githubusercontent.com/iboxz/free-v2ray-collector/main/main/vless.txt": {
-"attempts": 228,
+"attempts": 232,
 "fast": 0,
 "ok3": 2
 },
@@ -3020,9 +3020,9 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/v2rayN_PC/BLACK_VLESS_RUS_mobile_v2rayN.txt": {
-"attempts": 29,
+"attempts": 30,
 "fast": 11,
-"ok3": 16
+"ok3": 17
 },
 "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/BLACK_VLESS_RUS.txt": {
 "attempts": 43,
@@ -3030,9 +3030,9 @@
 "ok3": 7
 },
 "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/BLACK_VLESS_RUS_mobile.txt": {
-"attempts": 12,
+"attempts": 17,
 "fast": 0,
-"ok3": 4
+"ok3": 6
 },
 "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/Export/Base64/PROXIES_ONLY/BLACK_VLESS_RUS_base64.txt": {
 "attempts": 47,
@@ -3080,9 +3080,9 @@
 "ok3": 116
 },
 "https://raw.githubusercontent.com/indelingDanil/MyAppVPN-subs/output/vless.txt": {
-"attempts": 255,
+"attempts": 259,
 "fast": 4,
-"ok3": 83
+"ok3": 85
 },
 "https://raw.githubusercontent.com/ishalumi/proxy-node-collector/main/output/nodes.txt": {
 "attempts": 14,
@@ -3095,7 +3095,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/itsyebekhe/PSG/main/subscriptions/xray/mix": {
-"attempts": 69,
+"attempts": 71,
 "fast": 0,
 "ok3": 0
 },
@@ -3140,7 +3140,7 @@
 "ok3": 5
 },
 "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/kooker.jp.txt": {
-"attempts": 47,
+"attempts": 48,
 "fast": 1,
 "ok3": 5
 },
@@ -3150,14 +3150,14 @@
 "ok3": 10
 },
 "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni-local/vless.txt": {
-"attempts": 137,
+"attempts": 140,
 "fast": 0,
-"ok3": 59
+"ok3": 60
 },
 "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni/vless.txt": {
-"attempts": 597,
+"attempts": 600,
 "fast": 0,
-"ok3": 298
+"ok3": 301
 },
 "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/output/vless.txt": {
 "attempts": 140,
@@ -3335,7 +3335,7 @@
 "ok3": 6
 },
 "https://raw.githubusercontent.com/luxxuria/harvester/main/ping_tested.txt": {
-"attempts": 112,
+"attempts": 113,
 "fast": 18,
 "ok3": 43
 },
@@ -3360,7 +3360,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/mani-moh/pattn/master/subs/categories/iran-optimized.txt": {
-"attempts": 264,
+"attempts": 266,
 "fast": 0,
 "ok3": 0
 },
@@ -3385,9 +3385,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/mani-moh/pattn/master/subs/categories/reality_base64.txt": {
-"attempts": 151,
+"attempts": 156,
 "fast": 0,
-"ok3": 0
+"ok3": 1
 },
 "https://raw.githubusercontent.com/mani-moh/pattn/master/subs/categories/whitelist.txt": {
 "attempts": 33,
@@ -3405,7 +3405,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/mani-moh/pattn/master/subs/countries/ca_base64.txt": {
-"attempts": 98,
+"attempts": 99,
 "fast": 0,
 "ok3": 0
 },
@@ -3425,7 +3425,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/mani-moh/pattn/master/subs/countries/us.txt": {
-"attempts": 146,
+"attempts": 148,
 "fast": 0,
 "ok3": 5
 },
@@ -3435,7 +3435,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/mani-moh/pattn/master/subs/protocols/vless.txt": {
-"attempts": 280,
+"attempts": 286,
 "fast": 0,
 "ok3": 1
 },
@@ -3520,9 +3520,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/miraali1372/mirsub/main/subscription.txt": {
-"attempts": 252,
+"attempts": 253,
 "fast": 8,
-"ok3": 201
+"ok3": 202
 },
 "https://raw.githubusercontent.com/mirrorrepomagic/free-v2ray-public-list/main/vless_configs.txt": {
 "attempts": 9,
@@ -3530,7 +3530,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/mirrorrepomagic/free-v2ray-public-list/refs/heads/main/vless_configs.txt": {
-"attempts": 41,
+"attempts": 42,
 "fast": 0,
 "ok3": 0
 },
@@ -3545,9 +3545,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/mohammadaz2/v2rayConfigsForYou/main/sub/vless.txt": {
-"attempts": 83,
+"attempts": 86,
 "fast": 0,
-"ok3": 14
+"ok3": 16
 },
 "https://raw.githubusercontent.com/momimamadrar/Config_v2ray/HEAD/reality.txt": {
 "attempts": 11,
@@ -3555,7 +3555,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/momimamadrar/Config_v2ray/HEAD/vless.txt": {
-"attempts": 45,
+"attempts": 46,
 "fast": 0,
 "ok3": 0
 },
@@ -3575,7 +3575,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/reality.txt": {
-"attempts": 443,
+"attempts": 445,
 "fast": 0,
 "ok3": 2
 },
@@ -3595,12 +3595,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/verified.txt": {
-"attempts": 102,
+"attempts": 103,
 "fast": 0,
-"ok3": 60
+"ok3": 61
 },
 "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/vless.txt": {
-"attempts": 305,
+"attempts": 307,
 "fast": 0,
 "ok3": 0
 },
@@ -3615,12 +3615,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/nikita29a/FreeProxyList/refs/heads/main/mirror/10.txt": {
-"attempts": 122,
+"attempts": 124,
 "fast": 0,
 "ok3": 2
 },
 "https://raw.githubusercontent.com/nikita29a/FreeProxyList/refs/heads/main/mirror/25.txt": {
-"attempts": 13,
+"attempts": 14,
 "fast": 0,
 "ok3": 2
 },
@@ -3645,9 +3645,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/ninjastrikers/Nexus-nodes/main/configs/vless.txt": {
-"attempts": 201,
+"attempts": 204,
 "fast": 1,
-"ok3": 123
+"ok3": 125
 },
 "https://raw.githubusercontent.com/noahclanman/free-xray-gcp/main/output/protocols/vless.txt": {
 "attempts": 3,
@@ -3690,7 +3690,7 @@
 "ok3": 2
 },
 "https://raw.githubusercontent.com/pie-with-jam/5ubscrpt10n-Reborn/main/mini/m1n1-5ub-11.txt": {
-"attempts": 597,
+"attempts": 601,
 "fast": 7,
 "ok3": 15
 },
@@ -3710,12 +3710,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pie-with-jam/5ubscrpt10n-Reborn/main/mini/m1n1-5ub-17.txt": {
-"attempts": 74,
+"attempts": 76,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pie-with-jam/5ubscrpt10n-Reborn/main/mini/m1n1-5ub-18.txt": {
-"attempts": 171,
+"attempts": 173,
 "fast": 0,
 "ok3": 0
 },
@@ -3745,7 +3745,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pie-with-jam/5ubscrpt10n-Reborn/main/mini/m1n1-5ub-29.txt": {
-"attempts": 115,
+"attempts": 118,
 "fast": 1,
 "ok3": 0
 },
@@ -3760,7 +3760,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pie-with-jam/5ubscrpt10n-Reborn/main/mini/m1n1-5ub-33.txt": {
-"attempts": 117,
+"attempts": 120,
 "fast": 0,
 "ok3": 0
 },
@@ -3780,7 +3780,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pie-with-jam/5ubscrpt10n-Reborn/main/mini/m1n1-5ub-9.txt": {
-"attempts": 76,
+"attempts": 79,
 "fast": 0,
 "ok3": 8
 },
@@ -3810,7 +3810,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pie-with-jam/PulseProxy/main/githubmirror/15.txt": {
-"attempts": 5,
+"attempts": 6,
 "fast": 0,
 "ok3": 0
 },
@@ -3825,9 +3825,9 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pie-with-jam/PulseProxy/main/githubmirror/26.txt": {
-"attempts": 45,
+"attempts": 46,
 "fast": 0,
-"ok3": 1
+"ok3": 2
 },
 "https://raw.githubusercontent.com/pie-with-jam/PulseProxy/main/githubmirror/29.txt": {
 "attempts": 11,
@@ -3855,7 +3855,7 @@
 "ok3": 1
 },
 "https://raw.githubusercontent.com/pog7x/vpn-configs/refs/heads/master/githubmirror/10.txt": {
-"attempts": 46,
+"attempts": 48,
 "fast": 0,
 "ok3": 1
 },
@@ -3870,8 +3870,8 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pog7x/vpn-configs/refs/heads/master/githubmirror/23.txt": {
-"attempts": 35,
-"fast": 0,
+"attempts": 39,
+"fast": 1,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/pog7x/vpn-configs/refs/heads/master/githubmirror/8.txt": {
@@ -3910,7 +3910,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/q31r/Qode/main/nodes_full.txt": {
-"attempts": 140,
+"attempts": 145,
 "fast": 0,
 "ok3": 0
 },
@@ -3945,9 +3945,9 @@
 "ok3": 2
 },
 "https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/light-base64.txt": {
-"attempts": 108,
+"attempts": 109,
 "fast": 24,
-"ok3": 72
+"ok3": 73
 },
 "https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/light.txt": {
 "attempts": 16,
@@ -3970,7 +3970,7 @@
 "ok3": 3
 },
 "https://raw.githubusercontent.com/rtwo2/FastNodes/outputs/sub/verified_tls.txt": {
-"attempts": 334,
+"attempts": 337,
 "fast": 1,
 "ok3": 6
 },
@@ -3985,12 +3985,12 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output/country/BR.txt": {
-"attempts": 47,
+"attempts": 48,
 "fast": 0,
 "ok3": 0
 },
 "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output/country/CA.txt": {
-"attempts": 77,
+"attempts": 78,
 "fast": 0,
 "ok3": 0
 },
@@ -4005,14 +4005,14 @@
 "ok3": 57
 },
 "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output/country/GB.txt": {
-"attempts": 67,
+"attempts": 68,
 "fast": 0,
 "ok3": 5
 },
 "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output/kind/vless.txt": {
-"attempts": 157,
+"attempts": 159,
 "fast": 0,
-"ok3": 25
+"ok3": 26
 },
 "https://raw.githubusercontent.com/sakha1370/OpenRay/main/output/main_top100_checked.txt": {
 "attempts": 1,
@@ -4135,9 +4135,9 @@
 "ok3": 18
 },
 "https://raw.githubusercontent.com/svinakraft-maker/FlareFeed/main/public/vless.txt": {
-"attempts": 609,
+"attempts": 615,
 "fast": 2,
-"ok3": 558
+"ok3": 564
 },
 "https://raw.githubusercontent.com/thealiiakbarii-ai/VCC/main/configs/all.txt": {
 "attempts": 6,
@@ -4150,7 +4150,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/twj0/subseek/master/data/github/2025/12/27/sub_github.txt": {
-"attempts": 3943,
+"attempts": 3953,
 "fast": 0,
 "ok3": 0
 },
@@ -4185,9 +4185,9 @@
 "ok3": 14
 },
 "https://raw.githubusercontent.com/whoahaow/rjsxrd/main/githubmirror/bypass/bypass-2.txt": {
-"attempts": 129,
+"attempts": 130,
 "fast": 1,
-"ok3": 83
+"ok3": 84
 },
 "https://raw.githubusercontent.com/whoahaow/rjsxrd/main/githubmirror/bypass/bypass-3.txt": {
 "attempts": 76,
@@ -4225,9 +4225,9 @@
 "ok3": 19
 },
 "https://raw.githubusercontent.com/whoahaow/rjsxrd/main/githubmirror/bypass/bypass-all.txt": {
-"attempts": 211,
+"attempts": 213,
 "fast": 10,
-"ok3": 139
+"ok3": 140
 },
 "https://raw.githubusercontent.com/whoahaow/rjsxrd/refs/heads/main/githubmirror/bypass/bypass-all.txt": {
 "attempts": 1,
@@ -4240,7 +4240,7 @@
 "ok3": 0
 },
 "https://raw.githubusercontent.com/yafeisun/v2raynode/main/result/20260120/nodetotal.txt": {
-"attempts": 3632,
+"attempts": 3643,
 "fast": 0,
 "ok3": 0
 },
@@ -4250,17 +4250,17 @@
 "ok3": 2
 },
 "https://raw.githubusercontent.com/yugezhang27-bit/my-free-nodes/main/clash.yaml": {
-"attempts": 643,
-"fast": 68,
-"ok3": 345
+"attempts": 646,
+"fast": 70,
+"ok3": 347
 },
 "https://raw.githubusercontent.com/yy1588133/proxy-pool/main/v2ray.txt": {
-"attempts": 107,
+"attempts": 108,
 "fast": 0,
-"ok3": 30
+"ok3": 31
 },
 "https://raw.githubusercontent.com/zhangdunlong/free-v2ray-nodes/main/nodes_base64.txt": {
-"attempts": 107,
+"attempts": 108,
 "fast": 0,
 "ok3": 18
 },
@@ -4290,7 +4290,7 @@
 "ok3": 0
 },
 "https://sub.namazvpn.workers.dev": {
-"attempts": 10,
+"attempts": 11,
 "fast": 0,
 "ok3": 1
 },
@@ -4330,7 +4330,7 @@
 "ok3": 0
 },
 "https://t.me/s/iranv2ray": {
-"attempts": 2,
+"attempts": 3,
 "fast": 0,
 "ok3": 0
 },
@@ -4400,12 +4400,12 @@
 "ok3": 1
 },
 "https://tuftytech.github.io/ShellShift/sub_all.txt": {
-"attempts": 118,
+"attempts": 119,
 "fast": 2,
 "ok3": 89
 },
 "https://v2.alicivil.workers.dev": {
-"attempts": 16,
+"attempts": 18,
 "fast": 0,
 "ok3": 0
 },
@@ -4435,14 +4435,14 @@
 "ok3": 89
 },
 "https://vlessnode.github.io/uploads/2026/12/0-20261212.txt": {
-"attempts": 609,
+"attempts": 611,
 "fast": 0,
 "ok3": 12
 },
 "https://vlessnode.github.io/uploads/2026/12/1-20261212.txt": {
-"attempts": 1673,
+"attempts": 1677,
 "fast": 17,
-"ok3": 137
+"ok3": 138
 },
 "https://vlessnode.github.io/uploads/2026/12/2-20261212.txt": {
 "attempts": 176,
@@ -4450,8 +4450,8 @@
 "ok3": 25
 },
 "https://www.xrayvip.com/free.txt": {
-"attempts": 335,
+"attempts": 336,
 "fast": 14,
-"ok3": 269
+"ok3": 270
 }
 }
