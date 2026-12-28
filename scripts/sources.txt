@@ -179,3 +179,4 @@ https://raw.githubusercontent.com/Leechuihui/FreeHarbor/main/sub/best.txt
 https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list_raw.txt
 https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
 https://raw.githubusercontent.com/evangrubb/sub-speedtest/main/front.yaml
+https://raw.githubusercontent.com/wenxig/free-nodes-sub/main/data/sub.txt
