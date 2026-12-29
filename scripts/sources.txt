@@ -182,3 +182,4 @@ https://raw.githubusercontent.com/evangrubb/sub-speedtest/main/front.yaml
 https://raw.githubusercontent.com/wenxig/free-nodes-sub/main/data/sub.txt
 https://raw.githubusercontent.com/sduliu/clash-free-sub/main/free.yaml
 https://raw.githubusercontent.com/badhope/nodepulse/main/site/v2ray.txt
+https://raw.githubusercontent.com/vincent20240707/free-v2ray-nodes/main/nodes.txt
