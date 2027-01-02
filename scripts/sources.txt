@@ -186,3 +186,4 @@ https://raw.githubusercontent.com/vincent20240707/free-v2ray-nodes/main/nodes.tx
 https://raw.githubusercontent.com/llg0301/free-nodes-us/main/us-nodes.txt
 https://raw.githubusercontent.com/ruoshii/free-node-pool/main/dist/v2ray.txt
 https://raw.githubusercontent.com/DeanChen85/sg-stable-sub/main/sg_latest.b64
+https://raw.githubusercontent.com/my6699/v2ray-node-collector/main/output/All_Configs_Sub.txt
